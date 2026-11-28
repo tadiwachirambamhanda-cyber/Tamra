@@ -1,24 +1,92 @@
 import type { ReactNode } from "react";
 import { SectionCard } from "./SectionCard";
+import { ChartFrame, tableCls } from "./ChartFrame";
 
 export interface BreakdownItem {
   label: string;
   value: number;
-  /** Optional right-hand text; defaults to the share in %. */
+  /** Right-hand figure text; defaults to the share in %. */
   display?: string;
+  /** Secondary text under the label. */
+  note?: string;
 }
 
-export const BREAKDOWN_COLORS = [
-  "var(--orange-400)",
-  "var(--yellow-400)",
-  "var(--lime-300)",
-  "var(--lime-400)",
-  "var(--lime-500)",
-  "var(--lime-600)",
-  "#c9ccc6",
-];
+/** Fixed series order. Never re-ranked: the same category keeps the same colour everywhere. */
+export const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"] as const;
 
-/** Segmented bar + legend list with coloured squares (the reference's "cost analysis"). */
+/** Ordinal cobalt ramp interpolated across n steps (stages, ageing). */
+export function rampColor(i: number, n: number) {
+  const t = n <= 1 ? 100 : Math.round((i / (n - 1)) * 100);
+  return `color-mix(in oklab, var(--age-1), var(--age-4) ${t}%)`;
+}
+
+/**
+ * Horizontal bars, one per category, each direct-labelled (name, figure, share).
+ * colour: "single" = cobalt; "series" = series 1 to 3 in fixed order (max 3); "ramp" = ordinal ramp; "ink".
+ */
+export function BreakdownBars({
+  items,
+  colour = "single",
+  caption,
+  valueHeader = "Value",
+  size = "md",
+}: {
+  items: BreakdownItem[];
+  colour?: "single" | "series" | "ramp" | "ink";
+  caption: string;
+  valueHeader?: string;
+  size?: "sm" | "md";
+}) {
+  const shown = colour === "series" ? items.slice(0, 3) : items;
+  const total = shown.reduce((s, i) => s + i.value, 0) || 1;
+  const max = Math.max(...shown.map((i) => i.value), 1);
+  const fill = (i: number) =>
+    colour === "series" ? SERIES[i] : colour === "ramp" ? rampColor(i, shown.length) : colour === "ink" ? "var(--ink)" : "var(--series-1)";
+  const chart = (
+    <ul className={`flex flex-col ${size === "sm" ? "gap-3" : "gap-4"}`}>
+      {shown.map((it, i) => (
+        <li key={it.label}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-secondary text-ink-2">
+              {it.label}
+              {it.note && <span className="text-muted">, {it.note}</span>}
+            </span>
+            <span className="num shrink-0 text-body text-ink">{it.display ?? `${Math.round((it.value / total) * 100)}%`}</span>
+          </div>
+          <div className="mt-1.5 h-2.5 w-full">
+            <div
+              className="h-full rounded-r-[2px] transition-[width] duration-[180ms]"
+              style={{ width: `${Math.max((it.value / max) * 100, it.value > 0 ? 1 : 0)}%`, background: fill(i) }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+  const table = (
+    <table className={tableCls.table}>
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className={tableCls.th}>Category</th>
+          <th scope="col" className={`${tableCls.th} text-right`}>{valueHeader}</th>
+          <th scope="col" className={`${tableCls.th} text-right`}>Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((it) => (
+          <tr key={it.label}>
+            <th scope="row" className={`${tableCls.td} font-normal`}>{it.label}{it.note ? `, ${it.note}` : ""}</th>
+            <td className={`${tableCls.td} ${tableCls.num}`}>{it.display ?? it.value.toLocaleString("en-AE")}</td>
+            <td className={`${tableCls.td} ${tableCls.num}`}>{Math.round((it.value / total) * 100)}%</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return <ChartFrame chart={chart} table={table} />;
+}
+
 export function BreakdownCard({
   title,
   subtitle,
@@ -26,6 +94,8 @@ export function BreakdownCard({
   items,
   action,
   footnote,
+  colour = "single",
+  valueHeader,
 }: {
   title: string;
   subtitle?: string;
@@ -33,32 +103,14 @@ export function BreakdownCard({
   items: BreakdownItem[];
   action?: ReactNode;
   footnote?: ReactNode;
+  colour?: "single" | "series" | "ramp" | "ink";
+  valueHeader?: string;
 }) {
-  const total = items.reduce((s, i) => s + i.value, 0) || 1;
   return (
     <SectionCard title={title} subtitle={subtitle} action={action}>
-      {headline && <div className="mb-4">{headline}</div>}
-      <div aria-hidden="true" className="flex h-7 w-full gap-1">
-        {items.map((it, i) => (
-          <div
-            key={it.label}
-            className="stripes h-full rounded-[6px] first:rounded-l-[10px] last:rounded-r-[10px]"
-            style={{ flexGrow: it.value, flexBasis: 0, minWidth: 6, backgroundColor: BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.length] }}
-          />
-        ))}
-      </div>
-      <ul className="mt-5 flex flex-col gap-2.5">
-        {items.map((it, i) => (
-          <li key={it.label} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span aria-hidden="true" className="size-3 shrink-0 rounded-[4px]" style={{ backgroundColor: BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.length] }} />
-              <span className="truncate text-ink-2">{it.label}</span>
-            </span>
-            <span className="tabular shrink-0 font-medium">{it.display ?? `${Math.round((it.value / total) * 100)}%`}</span>
-          </li>
-        ))}
-      </ul>
-      {footnote && <p className="mt-4 text-[12.5px] text-muted">{footnote}</p>}
+      {headline && <div className="mb-5">{headline}</div>}
+      <BreakdownBars items={items} colour={colour} caption={`${title}${subtitle ? `, ${subtitle}` : ""}`} valueHeader={valueHeader} />
+      {footnote && <p className="mt-4 text-meta text-muted">{footnote}</p>}
     </SectionCard>
   );
 }

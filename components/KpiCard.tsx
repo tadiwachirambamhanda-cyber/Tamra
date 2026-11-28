@@ -1,49 +1,89 @@
 import type { Kpi } from "@/lib/data/types";
-import { formatValue } from "./format";
-import { Icon } from "./Icon";
+import { compact, num } from "./format";
 
-/**
- * Large KPI number with a small green/red delta.
- * `lowerIsBetter` flips the colour (e.g. overdue amount, cost per lead).
- */
+/** Keys where a rising number is bad news. */
+export const LOWER_IS_BETTER = new Set(["overdue_amount", "cost_per_lead", "stock_alerts", "receivables"]);
+
+const SIZE = {
+  sm: "text-fig-sm",
+  md: "text-[34px] leading-[1.05] tracking-[-0.02em] sm:text-fig-md",
+  lg: "text-[40px] leading-none tracking-[-0.025em] sm:text-fig-lg",
+} as const;
+
+/** A serif figure with "AED" set small before it. */
+export function Figure({
+  value,
+  unit,
+  size = "md",
+  className = "",
+}: {
+  value: number;
+  unit: Kpi["unit"];
+  size?: keyof typeof SIZE;
+  className?: string;
+}) {
+  return (
+    <p className={`num ${SIZE[size]} ${className}`}>
+      {unit === "aed" && <Aed />}
+      {unit === "aed" ? compact(value) : unit === "pct" ? `${value.toFixed(1)}%` : num(value)}
+    </p>
+  );
+}
+
+/** The unit, in sans 500 at 14px, muted, raised towards the cap height. */
+export function Aed() {
+  return <span className="mr-1.5 align-[0.95em] font-sans text-secondary font-medium leading-none tracking-normal text-muted">AED</span>;
+}
+
+/** "▲ 6.4% on last month", coloured by whether the move is good news, with the verdict in words for screen readers. */
+export function Delta({
+  value,
+  lowerIsBetter,
+  hint = "on last month",
+  className = "",
+}: {
+  value: number;
+  lowerIsBetter?: boolean;
+  hint?: string;
+  className?: string;
+}) {
+  const flat = value === 0;
+  const good = lowerIsBetter ? value <= 0 : value >= 0;
+  // Say "favourable" in words when the direction is counter-intuitive (a fall that is good news).
+  const sayIt = !flat && value < 0 && good;
+  return (
+    <p className={`text-secondary text-muted ${className}`}>
+      <span className={`font-medium ${flat ? "text-ink-2" : good ? "text-good" : "text-bad"}`}>
+        <span aria-hidden="true">{flat ? "■" : value > 0 ? "▲" : "▼"} </span>
+        <span className="sr-only">{flat ? "Unchanged" : value > 0 ? "Up" : "Down"} </span>
+        {Math.abs(value).toFixed(1)}%
+      </span>{" "}
+      {hint}
+      {sayIt ? ", favourable" : ""}
+      {!sayIt && !flat && <span className="sr-only"> ({good ? "favourable" : "unfavourable"})</span>}
+    </p>
+  );
+}
+
+/** A ledger cell: label, serif figure, delta. */
 export function KpiCard({
   kpi,
   lowerIsBetter,
-  bare,
-  hint = "vs last month",
+  hint = "on last month",
   size = "md",
 }: {
   kpi: Kpi;
   lowerIsBetter?: boolean;
-  /** Render without its own card (for stacking inside another card, as in the reference). */
-  bare?: boolean;
   hint?: string;
   size?: "sm" | "md" | "lg";
 }) {
-  const d = kpi.deltaPct;
-  const good = d === undefined ? undefined : lowerIsBetter ? d <= 0 : d >= 0;
-  const value = formatValue(kpi.value, kpi.unit);
-  const [prefix, rest] = kpi.unit === "aed" ? ["AED", value.slice(4)] : [null, value];
-  const body = (
+  return (
     <div className="min-w-0">
-      <p className="text-[13px] text-muted">{kpi.label}</p>
-      <p className={`tabular mt-1 font-medium leading-none tracking-[-0.03em] ${size === "lg" ? "text-[34px] sm:text-[40px]" : size === "sm" ? "text-[22px] sm:text-[28px]" : "text-[28px] sm:text-[30px]"}`}>
-        {prefix && <span className="mr-1 align-[0.35em] text-[0.45em] font-medium tracking-normal text-muted">{prefix}</span>}
-        {rest}
-      </p>
-      {d !== undefined && (
-        <p className={`mt-2 flex flex-wrap items-center gap-x-1 text-[12px] sm:text-[12.5px] ${good ? "text-lime-700" : "text-bad"}`}>
-          <Icon name={d >= 0 ? "up" : "down"} size={14} strokeWidth={2.2} />
-          <span className="font-medium">{d > 0 ? "+" : ""}{d.toFixed(1)}%</span>
-          <span className="text-muted">{hint}</span>
-          <span className="sr-only">{good ? "(favourable)" : "(unfavourable)"}</span>
-        </p>
+      <p className="text-secondary text-muted">{kpi.label}</p>
+      <Figure value={kpi.value} unit={kpi.unit} size={size} className="mt-2.5" />
+      {kpi.deltaPct !== undefined && (
+        <Delta value={kpi.deltaPct} lowerIsBetter={lowerIsBetter ?? LOWER_IS_BETTER.has(kpi.key)} hint={hint} className="mt-2.5" />
       )}
     </div>
   );
-  if (bare) return body;
-  return <div className={`min-w-0 bg-surface shadow-card ${size === "sm" ? "rounded-[22px] p-4 sm:rounded-[28px] sm:p-5" : "rounded-[28px] p-5 sm:p-6"}`}>{body}</div>;
 }
-
-/** Keys where a rising number is bad news. */
-export const LOWER_IS_BETTER = new Set(["overdue_amount", "cost_per_lead", "stock_alerts", "receivables"]);

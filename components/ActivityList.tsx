@@ -1,22 +1,25 @@
 import type { ReactNode } from "react";
 import type { ActivityItem } from "@/lib/data/types";
 import { SectionCard } from "./SectionCard";
-import { Icon, type IconName } from "./Icon";
-import { aed } from "./format";
+import { compact } from "./format";
 
-const KIND: Record<ActivityItem["kind"], { icon: IconName; tile: string; status: string; sign: string; statusTone: string }> = {
-  payment: { icon: "payment", tile: "bg-lime-500 text-ink", status: "Received", sign: "+", statusTone: "text-lime-700" },
-  invoice: { icon: "invoice", tile: "bg-sun-400 text-ink", status: "Invoiced", sign: "", statusTone: "text-muted" },
-  order: { icon: "order", tile: "bg-ink text-white", status: "Order", sign: "", statusTone: "text-muted" },
-  deal: { icon: "deal", tile: "bg-lime-100 text-lime-700", status: "Pipeline", sign: "", statusTone: "text-muted" },
-  message: { icon: "message", tile: "bg-tang-300 text-ink", status: "Teams", sign: "", statusTone: "text-muted" },
+const KIND: Record<ActivityItem["kind"], string> = {
+  payment: "Payment received",
+  invoice: "Invoice issued",
+  order: "Order",
+  deal: "Pipeline",
+  message: "Teams",
 };
 
-const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dubai" });
+const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dubai" });
+const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Dubai" });
 
-/** Right-hand activity list (the reference's "transaction history"). */
+/** Meta strings use commas, not middle dots. */
+const commas = (s: string) => s.replace(/\s+·\s+/g, ", ");
+
+/** The events ledger: time, what happened, amount. Hairline rows inside one sheet. */
 export function ActivityList({
-  title = "Recent activity",
+  title = "Latest",
   subtitle,
   items,
   action,
@@ -31,37 +34,38 @@ export function ActivityList({
   return (
     <SectionCard title={title} subtitle={subtitle} action={action}>
       {items.length === 0 ? (
-        <p className="text-[13px] text-muted">{empty}</p>
+        <p className="text-secondary text-muted">{empty}</p>
       ) : (
-        <>
-          <div aria-hidden="true" className="mb-2 flex justify-between text-[12px] text-muted"><span>Name</span><span>Amount</span></div>
-          <ul className="flex flex-col gap-3.5">
-            {items.map((it) => {
-              const k = KIND[it.kind];
-              const won = it.kind === "deal" && it.title.startsWith("Deal won");
-              return (
-                <li key={it.id} className="flex items-center gap-3">
-                  <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-xl ${k.tile}`}>
-                    <Icon name={k.icon} size={18} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-medium">{it.title}</p>
-                    <p className="truncate text-[12px] text-muted">
-                      <time dateTime={it.date}>{fmt.format(new Date(it.date))}</time> · {it.subtitle}
+        <ol className="border-t border-rule">
+          {items.map((it) => {
+            const won = it.kind === "deal" && it.title.startsWith("Deal won");
+            const received = it.kind === "payment";
+            const d = new Date(it.date);
+            return (
+              <li key={it.id} className="grid grid-cols-[52px_minmax(0,1fr)_auto] gap-x-3 border-b border-line py-3 last:border-b-0">
+                <time dateTime={it.date} className="pt-[3px] text-meta text-muted [font-variant-numeric:tabular-nums]">
+                  <span className="block">{timeFmt.format(d)}</span>
+                  <span className="block">{dayFmt.format(d)}</span>
+                </time>
+                <div className="min-w-0">
+                  <p className="text-[15px] leading-snug text-ink">{it.title}</p>
+                  <p className="mt-0.5 truncate text-secondary text-muted">{commas(it.subtitle)}</p>
+                </div>
+                <div className="text-right">
+                  {it.amount !== undefined && (
+                    <p className={`num text-body leading-snug ${received ? "text-good" : "text-ink"}`}>
+                      {received ? "+" : ""}
+                      {compact(it.amount)}
                     </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {it.amount !== undefined && (
-                      <p className="tabular text-[13.5px] font-medium">{won ? "+" : k.sign}{aed(it.amount, { compact: true })}</p>
-                    )}
-                    <p className={`text-[12px] ${won ? "text-lime-700" : k.statusTone}`}>{won ? "Won" : k.status}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                  )}
+                  <p className="mt-0.5 whitespace-nowrap text-meta text-muted">{won ? "Deal won" : KIND[it.kind]}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       )}
+      {items.some((i) => i.amount !== undefined) && <p className="mt-3 text-meta text-muted">Amounts in AED.</p>}
     </SectionCard>
   );
 }

@@ -1,91 +1,221 @@
 @import "tailwindcss";
 
-/* Tamra dashboard: Acru-style light UI. Lime accent, yellow and orange secondaries. */
+/*
+ * Tamra briefing (docs/DESIGN-V2.md).
+ * Cool report-grey canvas, white sheets, near-black blue ink, ONE accent: Tamra cobalt.
+ * Dark values apply when the theme cookie says "dark", or when there is no cookie and the OS prefers dark.
+ */
 :root {
-  --page: #eef0ec;
+  color-scheme: light;
+  --canvas: #eef0f3;
   --surface: #ffffff;
-  --surface-2: #f6f7f4;
-  --ink: #141714;
-  --ink-2: #3d433d;
-  --muted: #6b716b; /* 4.9:1 on white */
-  --line: #e6e9e3;
+  --sunken: #f5f6f8;
+  --ink: #14161b;
+  --ink-2: #3e4451;
+  --muted: #5d6472;
+  --line: #dadee4;
+  --axis: #858d9a;
+  --rule: var(--ink);
+  --accent: #2337d1;
+  --on-accent: #ffffff;
+  --accent-wash: #e4e8fc;
+  --good: #16794a;
+  --bad: #b42318;
+  --warn: #8a5300;
+  --prior: #b9bfc9;
+  --series-1: #2337d1;
+  --series-2: #008a7a;
+  --series-3: #b57a0c;
+  --age-1: #c9d0f7;
+  --age-2: #8d9bee;
+  --age-3: #4b5ee0;
+  --age-4: #1a2a9e;
+  --shadow-sheet: 0 1px 2px rgb(20 22 27 / 0.04);
+  --shadow-pop: 0 12px 32px -12px rgb(20 22 27 / 0.16);
+  --scrim: rgb(12 14 18 / 0.45);
+}
 
-  --lime-50: #f3fae6;
-  --lime-100: #e3f3c6;
-  --lime-300: #bfe27f;
-  --lime-400: #a6d556;
-  --lime-500: #8cc63f;
-  --lime-600: #6fa62a;
-  --lime-700: #3f7a14; /* text on white, 5.2:1 */
-  --yellow-400: #f2e14c;
-  --yellow-300: #f6eb8a;
-  --orange-400: #f5a04a;
-  --orange-300: #f8c48c;
-  --red-600: #c2410c; /* text on white, 5.2:1 */
-  --grey-bar: #ebedea;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #0c0e12;
+    --surface: #15181e;
+    --sunken: #1b1f26;
+    --ink: #eceef2;
+    --ink-2: #c4c9d2;
+    --muted: #949ba8;
+    --line: #2a2f38;
+    --axis: #666e7b;
+    --accent: #8e9cff;
+    --on-accent: #0c0e12;
+    --accent-wash: #20264a;
+    --good: #5bc88f;
+    --bad: #ff8d84;
+    --warn: #e8b25a;
+    --prior: #4c535f;
+    --series-1: #7d8bf6;
+    --series-2: #24a493;
+    --series-3: #c48b22;
+    --age-1: #2e3770;
+    --age-2: #4a58b8;
+    --age-3: #7383f0;
+    --age-4: #b3bcff;
+    --shadow-sheet: inset 0 1px 0 rgb(255 255 255 / 0.04);
+    --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+}
 
-  --shadow-card: 0 1px 2px rgb(20 23 20 / 0.04), 0 8px 24px -12px rgb(20 23 20 / 0.10);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0c0e12;
+  --surface: #15181e;
+  --sunken: #1b1f26;
+  --ink: #eceef2;
+  --ink-2: #c4c9d2;
+  --muted: #949ba8;
+  --line: #2a2f38;
+  --axis: #666e7b;
+  --accent: #8e9cff;
+  --on-accent: #0c0e12;
+  --accent-wash: #20264a;
+  --good: #5bc88f;
+  --bad: #ff8d84;
+  --warn: #e8b25a;
+  --prior: #4c535f;
+  --series-1: #7d8bf6;
+  --series-2: #24a493;
+  --series-3: #c48b22;
+  --age-1: #2e3770;
+  --age-2: #4a58b8;
+  --age-3: #7383f0;
+  --age-4: #b3bcff;
+  --shadow-sheet: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 
 @theme inline {
-  --color-page: var(--page);
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-lime-50: var(--lime-50);
-  --color-lime-100: var(--lime-100);
-  --color-lime-300: var(--lime-300);
-  --color-lime-400: var(--lime-400);
-  --color-lime-500: var(--lime-500);
-  --color-lime-600: var(--lime-600);
-  --color-lime-700: var(--lime-700);
-  --color-sun-300: var(--yellow-300);
-  --color-sun-400: var(--yellow-400);
-  --color-tang-300: var(--orange-300);
-  --color-tang-400: var(--orange-400);
-  --color-bad: var(--red-600);
-  --color-grey-bar: var(--grey-bar);
-  --shadow-card: var(--shadow-card);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --color-axis: var(--axis);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-wash: var(--accent-wash);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-prior: var(--prior);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-age-1: var(--age-1);
+  --color-age-2: var(--age-2);
+  --color-age-3: var(--age-3);
+  --color-age-4: var(--age-4);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-pop: var(--shadow-pop);
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+
+  /* Type scale (section 3 of the brief). */
+  --text-meta: 12px;
+  --text-meta--line-height: 1.4;
+  --text-secondary: 14px;
+  --text-secondary--line-height: 1.5;
+  --text-body: 16px;
+  --text-body--line-height: 1.55;
+  --text-section: 20px;
+  --text-section--line-height: 1.25;
+  --text-lede: 40px;
+  --text-lede--line-height: 1.15;
+  --text-lede--letter-spacing: -0.015em;
+  --text-fig-sm: 32px;
+  --text-fig-sm--line-height: 1.05;
+  --text-fig-md: 44px;
+  --text-fig-md--line-height: 1.05;
+  --text-fig-md--letter-spacing: -0.02em;
+  --text-fig-lg: 56px;
+  --text-fig-lg--line-height: 1;
+  --text-fig-lg--letter-spacing: -0.025em;
 }
 
 html {
-  color-scheme: light;
+  background: var(--canvas);
 }
 
 body {
-  background: var(--page);
+  background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "tnum" 0;
+  font-family: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
 }
 
-/* Diagonal stripes used on bars, progress and gauge fills (as in the reference). */
-.stripes {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgb(255 255 255 / 0.28) 0 2px,
-    transparent 2px 7px
-  );
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
+/* Every figure: serif, tabular lining digits. Never Schibsted tnum for decimals (its tabular period is full width). */
+.num {
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-optical-sizing: auto;
+  font-weight: 400;
 }
 
 /* Visible, consistent keyboard focus everywhere. */
-:where(a, button, select, input, [tabindex]):focus-visible {
-  outline: 2px solid var(--ink);
+:where(a, button, select, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 dialog::backdrop {
-  background: rgb(20 23 20 / 0.4);
+  background: var(--scrim);
+}
+
+/* Text link: underlined, no arrow. */
+.link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-thickness 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The single orchestrated moment: bars rise from the baseline on first paint. */
+@keyframes rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.bar-rise {
+  transform-origin: bottom;
+  animation: rise 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tip-in {
+  animation: fade-in 80ms linear both;
+}
+
+/* Theme segmented control: the pressed look follows <html data-theme>, so it is right on first paint. */
+[data-theme-opt] {
+  color: var(--ink-2);
+}
+:root[data-theme="light"] [data-theme-opt="light"],
+:root[data-theme="dark"] [data-theme-opt="dark"],
+:root:not([data-theme]) [data-theme-opt="system"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--canvas);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -96,5 +226,9 @@ dialog::backdrop {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .bar-rise,
+  .tip-in {
+    animation: none !important;
   }
 }

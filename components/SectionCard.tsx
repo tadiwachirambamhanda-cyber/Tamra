@@ -1,6 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** The big rounded white card every widget sits in. */
+/** The Sheet: an L1 surface with a hairline border. Every section of a page sits in one. */
 export function SectionCard({
   title,
   subtitle,
@@ -9,30 +10,39 @@ export function SectionCard({
   className = "",
   headingLevel = 2,
   id,
+  label,
 }: {
   title?: ReactNode;
   subtitle?: ReactNode;
+  /** An underlined text link (see SheetLink), not a button. */
   action?: ReactNode;
   children: ReactNode;
   className?: string;
   headingLevel?: 2 | 3;
   id?: string;
+  /** aria-label when there is no visible title. */
+  label?: string;
 }) {
   const H = headingLevel === 2 ? "h2" : "h3";
   const headingId = id ? `${id}-title` : undefined;
   return (
     <section
       id={id}
-      aria-labelledby={title ? headingId : undefined}
-      className={`min-w-0 rounded-[28px] bg-surface p-5 shadow-card sm:p-6 ${className}`}
+      aria-labelledby={title && headingId ? headingId : undefined}
+      aria-label={!title ? label : undefined}
+      className={`min-w-0 rounded-[10px] border border-line bg-surface p-5 shadow-sheet sm:px-7 sm:pb-7 sm:pt-6 ${className}`}
     >
       {(title || action) && (
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            {title && <H id={headingId} className="text-[17px] font-medium leading-tight tracking-[-0.01em]">{title}</H>}
-            {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+            {title && (
+              <H id={headingId} className="font-serif text-section font-semibold tracking-[-0.005em]">
+                {title}
+              </H>
+            )}
+            {subtitle && <p className="mt-1 text-secondary text-muted">{subtitle}</p>}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="shrink-0 pt-1 text-secondary">{action}</div>}
         </div>
       )}
       {children}
@@ -40,16 +50,22 @@ export function SectionCard({
   );
 }
 
+export const Sheet = SectionCard;
+
+export function SheetLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="link text-secondary">
+      {children}
+    </Link>
+  );
+}
+
+/** A status label with a glyph. Only for status, never for static metadata. */
 export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "good" | "warn" | "bad" }) {
-  const tones = {
-    neutral: "border border-line text-ink-2",
-    good: "bg-lime-100 text-lime-700",
-    warn: "bg-sun-300/60 text-[#6b5800]",
-    bad: "bg-tang-300/45 text-bad",
-  };
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-medium ${tones[tone]}`}>{children}</span>;
+  const tones = { neutral: "text-ink-2", good: "text-good", warn: "text-warn", bad: "text-bad" };
+  return <span className={`inline-flex items-center gap-1 text-secondary font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`rounded-[28px] bg-surface/70 motion-safe:animate-pulse ${className}`} />;
+  return <div aria-hidden="true" className={`rounded-[10px] bg-sunken motion-safe:animate-pulse ${className}`} />;
 }

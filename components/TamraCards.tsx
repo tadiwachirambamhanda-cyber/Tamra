@@ -1,235 +1,307 @@
-// Tamra-specific cards composed from the generic widgets.
-import Link from "next/link";
-import type { CampaignRow, OverdueInvoice, PayrollSummary, StockAlert, TargetProgress } from "@/lib/data/types";
-import { SectionCard, Pill } from "./SectionCard";
-import { StripedBar, toneFor } from "./ProgressList";
+// Tamra-specific sheets composed from the generic parts.
+import type { CampaignRow, Kpi, OverdueInvoice, PayrollSummary, StockAlert, TargetProgress } from "@/lib/data/types";
+import { SectionCard, SheetLink } from "./SectionCard";
+import { BulletBar } from "./ProgressList";
+import { ChartFrame, tableCls } from "./ChartFrame";
+import { Aed, Delta } from "./KpiCard";
 import { Icon } from "./Icon";
 import { aed, compact, date, num } from "./format";
+import { OverdueTable } from "./OverdueTable";
 
-/** Replaces the reference's "My card": a lime card with the overdue total plus ageing tiles. */
-export function OverdueInvoicesCard({ invoices, href }: { invoices: OverdueInvoice[]; href?: string }) {
-  const total = invoices.reduce((s, i) => s + i.amountDue, 0);
-  const oldest = invoices.reduce((m, i) => Math.max(m, i.daysOverdue), 0);
-  const buckets = [
-    { label: "1–30", test: (d: number) => d <= 30 },
-    { label: "31–60", test: (d: number) => d > 30 && d <= 60 },
-    { label: "61–90", test: (d: number) => d > 60 && d <= 90 },
-    { label: "90+", test: (d: number) => d > 90 },
-  ].map((b) => {
+export { OverdueTable };
+
+const BUCKETS = [
+  { label: "1–30 days", short: "1–30 d", test: (d: number) => d <= 30, colour: "var(--age-1)" },
+  { label: "31–60 days", short: "31–60 d", test: (d: number) => d > 30 && d <= 60, colour: "var(--age-2)" },
+  { label: "61–90 days", short: "61–90 d", test: (d: number) => d > 60 && d <= 90, colour: "var(--age-3)" },
+  { label: "More than 90 days", short: "90+ d", test: (d: number) => d > 90, colour: "var(--age-4)" },
+];
+
+/** Ageing bar on the ordinal cobalt ramp (older = stronger), with a keyed list and a table view. */
+export function AgeingBar({ invoices }: { invoices: OverdueInvoice[] }) {
+  const buckets = BUCKETS.map((b) => {
     const rows = invoices.filter((i) => b.test(i.daysOverdue));
     return { ...b, count: rows.length, amount: rows.reduce((s, i) => s + i.amountDue, 0) };
   });
-  const severe = buckets[2].amount + buckets[3].amount;
+  const chart = (
+    <>
+      <div className="flex h-7 w-full gap-[2px]">
+        {buckets.filter((b) => b.amount > 0).map((b) => (
+          <div key={b.label} className="h-full first:rounded-l-[4px] last:rounded-r-[4px]" style={{ flexGrow: b.amount, flexBasis: 0, background: b.colour }} />
+        ))}
+      </div>
+      <ul className="mt-3 grid grid-cols-4 gap-2">
+        {buckets.map((b) => (
+          <li key={b.label} className="min-w-0">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-meta text-muted">
+              <span className="size-2 shrink-0 rounded-[2px]" style={{ background: b.colour }} />
+              {b.short}
+            </span>
+            <span className="num mt-0.5 block text-body text-ink">{compact(b.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  const table = (
+    <table className={tableCls.table}>
+      <caption className="sr-only">Overdue invoices by age</caption>
+      <thead>
+        <tr>
+          <th scope="col" className={tableCls.th}>Age</th>
+          <th scope="col" className={`${tableCls.th} text-right`}>Invoices</th>
+          <th scope="col" className={`${tableCls.th} text-right`}>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {buckets.map((b) => (
+          <tr key={b.label}>
+            <th scope="row" className={`${tableCls.td} font-normal`}>{b.label}</th>
+            <td className={`${tableCls.td} ${tableCls.num}`}>{b.count}</td>
+            <td className={`${tableCls.td} ${tableCls.num}`}>{aed(b.amount, { compact: true })}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return <ChartFrame chart={chart} table={table} />;
+}
+
+/**
+ * Cash at risk: serif total and delta, ageing bar, then either the three largest balances
+ * (`variant="summary"`) or the full sortable overdue table (`variant="full"`).
+ */
+export function OverdueInvoicesCard({
+  invoices,
+  kpi,
+  href,
+  variant = "summary",
+}: {
+  invoices: OverdueInvoice[];
+  /** The overdue_amount KPI, for the delta. */
+  kpi?: Kpi;
+  href?: string;
+  variant?: "summary" | "full";
+}) {
+  const sum = invoices.reduce((s, i) => s + i.amountDue, 0);
+  const total = kpi?.value ?? sum;
+  const complete = Math.abs(total - sum) < 1;
+  const largest = [...invoices].sort((a, b) => b.amountDue - a.amountDue).slice(0, 3);
+  const full = variant === "full";
+  const head = (
+    <div>
+      <p className="num text-[34px] leading-[1.05] tracking-[-0.02em] sm:text-fig-md"><Aed />{compact(total)}</p>
+      {kpi?.deltaPct !== undefined ? (
+        <Delta value={kpi.deltaPct} lowerIsBetter hint={`on last month${complete && invoices.length ? `, ${invoices.length} invoices` : ""}`} className="mt-2" />
+      ) : (
+        invoices.length > 0 && <p className="mt-2 text-secondary text-muted">{invoices.length} invoices past due</p>
+      )}
+    </div>
+  );
   return (
     <SectionCard
-      title="Overdue invoices"
-      subtitle="Receivables past due date"
-      action={href ? <Link href={href} className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-1.5 text-[12.5px] font-medium hover:bg-surface-2">View all<Icon name="arrowRight" size={14} /></Link> : undefined}
+      title="Cash at risk"
+      subtitle="Overdue invoices by age"
+      className={full ? "@container" : ""}
     >
-      <div className="relative">
-        <div aria-hidden="true" className="absolute inset-y-3 -right-2 w-[40%] rounded-[20px] bg-sun-300 sm:-right-3" />
-        <div className="stripes relative mr-6 rounded-[20px] bg-lime-500 p-4 text-ink sm:p-5">
-          <div className="flex items-center justify-between text-[12px] font-medium">
-            <span>Overdue total</span>
-            <span className="rounded-full bg-ink/10 px-2 py-0.5">{invoices.length} invoices</span>
+      {invoices.length === 0 ? (
+        <p className="text-secondary text-muted">No invoices are past due.</p>
+      ) : full ? (
+        <div className="grid gap-8 @3xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
+          <div className="grid content-start gap-6">
+            {head}
+            <AgeingBar invoices={invoices} />
           </div>
-          <p className="tabular mt-5 text-[30px] font-semibold leading-none tracking-[-0.03em]">
-            <span className="mr-1 align-[0.4em] text-[0.42em] font-medium tracking-normal">AED</span>{compact(total)}
-          </p>
-          <div className="mt-5 flex items-end justify-between text-[12px]">
-            <span>Oldest {oldest} days</span>
-            <span>61+ days: {aed(severe, { compact: true })}</span>
-          </div>
+          <OverdueTable invoices={invoices} caption="Overdue invoices" />
         </div>
-      </div>
-      <ul className="mt-5 grid grid-cols-4 gap-2" aria-label="Overdue by age">
-        {buckets.map((b) => (
-          <li key={b.label} className="flex flex-col items-center gap-1.5 text-center">
-            <span className={`grid size-12 place-items-center rounded-2xl border text-[15px] font-semibold ${b.label === "90+" && b.count ? "border-tang-400 bg-tang-300/40" : "border-line"}`}>
-              {b.count}
-            </span>
-            <span className="text-[12px] text-ink-2">{b.label} days</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mb-2 mt-5 text-[13px] font-medium">Largest balances</p>
-      <ul className="flex flex-col gap-2.5">
-        {[...invoices].sort((a, b) => b.amountDue - a.amountDue).slice(0, 3).map((i) => (
-          <li key={i.id} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="min-w-0">
-              <span className="block truncate font-medium">{i.customerName}</span>
-              <span className="text-[12px] text-muted">{i.id} · {i.daysOverdue} days late</span>
-            </span>
-            <span className="tabular shrink-0 font-medium">{aed(i.amountDue, { compact: true })}</span>
-          </li>
-        ))}
-      </ul>
+      ) : (
+        <>
+          {head}
+          <div className="mt-6"><AgeingBar invoices={invoices} /></div>
+          <table className={`${tableCls.table} mt-6`}>
+            <caption className="sr-only">Largest overdue balances</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={tableCls.th}>Largest balances</th>
+                <th scope="col" className={`${tableCls.th} text-right`}>AED</th>
+              </tr>
+            </thead>
+            <tbody>
+              {largest.map((i) => (
+                <tr key={i.id}>
+                  <th scope="row" className={`${tableCls.td} font-normal`}>
+                    <span className="block text-body text-ink">{i.customerName}</span>
+                    <span className="block text-meta text-muted">{i.daysOverdue} days late</span>
+                  </th>
+                  <td className={`${tableCls.td} ${tableCls.num}`}>{compact(i.amountDue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {href && <p className="mt-4"><SheetLink href={href}>See all overdue invoices</SheetLink></p>}
+        </>
+      )}
     </SectionCard>
   );
 }
 
-/** Big striped bar: the reference's "monthly spending limit" used for overall target attainment. */
-export function TargetAttainmentCard({ rows }: { rows: TargetProgress[] }) {
+/** Overall attainment: one bullet bar, "AED 10.5M of 13.0M", serif %. */
+export function TargetAttainmentCard({ rows, period = "Q4 2026" }: { rows: TargetProgress[]; period?: string }) {
   const achieved = rows.reduce((s, r) => s + r.achieved, 0);
   const target = rows.reduce((s, r) => s + r.target, 0);
   const ratio = target ? achieved / target : 0;
   return (
-    <SectionCard
-      title="Overall target attainment"
-      subtitle={`Q4 2026 · ${rows.length} account managers`}
-      action={<Pill tone={ratio >= 0.9 ? "good" : ratio >= 0.7 ? "warn" : "bad"}>{Math.round(ratio * 100)}%</Pill>}
-    >
-      <StripedBar value={achieved} target={target} tone={toneFor(ratio)} label={`Overall target attainment ${Math.round(ratio * 100)}%`} height="h-6" />
-      <div className="tabular mt-2 flex justify-between text-[12.5px]">
-        <span className="font-medium">{aed(achieved, { compact: true })}</span>
-        <span className="text-muted">{aed(target, { compact: true })}</span>
+    <SectionCard title="Target attainment" subtitle={`${period}, ${rows.length} account managers`}>
+      <div className="flex items-end justify-between gap-4">
+        <p className="num text-fig-sm">{Math.round(ratio * 100)}%</p>
+        <p className="pb-1 text-secondary text-muted">
+          <span className="num text-body text-ink">{aed(achieved, { compact: true })}</span> of {aed(target, { compact: true })}
+        </p>
       </div>
+      <BulletBar className="mt-3" value={achieved} goal={target} label={`Overall target attainment ${Math.round(ratio * 100)}%`} height={10} />
     </SectionCard>
   );
 }
 
-/** The reference's "quick tips" card, with the decorative block mosaic. */
-export function InsightCard({ title, body, href, cta }: { title: string; body: string; href?: string; cta?: string }) {
-  const blocks = ["bg-lime-300", "bg-lime-500", "", "bg-sun-300", "bg-lime-400", "bg-tang-300", "bg-lime-500", "bg-lime-300", "bg-sun-400", "bg-lime-400", "bg-tang-400", "bg-lime-500"];
+/** Stock alerts: on-hand bullet against the reorder tick, incoming and ETA. */
+export function StockTable({ items, compactRows }: { items: StockAlert[]; compactRows?: boolean }) {
   return (
-    <section className="relative min-w-0 overflow-hidden rounded-[28px] bg-surface p-5 shadow-card sm:p-6">
-      <div className="relative z-10 max-w-[70%]">
-        <h2 className="text-[17px] font-medium leading-tight">{title}</h2>
-        <p className="mt-2 text-[13px] leading-snug text-ink-2">{body}</p>
-        {href && (
-          <Link href={href} className="mt-4 inline-flex items-center gap-1 text-[13.5px] font-medium hover:underline">
-            {cta ?? "Read more"} <Icon name="arrowRight" size={14} />
-          </Link>
-        )}
-      </div>
-      <div aria-hidden="true" className="absolute right-5 top-1/2 grid w-[24%] max-w-[112px] -translate-y-1/2 grid-cols-3 auto-rows-[18px] gap-1.5 opacity-90 sm:auto-rows-[22px]">
-        {blocks.map((b, i) => <span key={i} className={`stripes rounded-md ${b}`} />)}
-      </div>
-    </section>
+    <table className={tableCls.table}>
+      <caption className="sr-only">SKUs at or below reorder level</caption>
+      <thead>
+        <tr>
+          <th scope="col" className={tableCls.th}>Item</th>
+          <th scope="col" className={`${tableCls.th} w-[30%] ${compactRows ? "hidden" : "hidden md:table-cell"}`}>On hand against reorder level</th>
+          <th scope="col" className={`${tableCls.th} text-right`}>On hand</th>
+          {!compactRows && <th scope="col" className={`${tableCls.th} hidden text-right sm:table-cell`}>Incoming</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((s) => (
+          <tr key={s.sku}>
+            <th scope="row" className={`${tableCls.td} font-normal`}>
+              <span className="block text-body leading-snug text-ink">{s.name}</span>
+              <span className="block text-meta text-muted">
+                {s.sku}
+                {!s.incomingQty && <span className={compactRows ? "" : "sm:hidden"}>, <span className="font-medium text-warn"><span aria-hidden="true">⚠ </span>no purchase order open</span></span>}
+              </span>
+            </th>
+            <td className={`${tableCls.td} ${compactRows ? "hidden" : "hidden md:table-cell"} align-middle`}>
+              <BulletBar value={s.onHand} goal={s.reorderLevel} max={s.reorderLevel * 1.15} label={`${s.onHand} on hand against a reorder level of ${s.reorderLevel}`} />
+            </td>
+            <td className={`${tableCls.td} text-right`}>
+              <span className="num text-body text-ink">{num(s.onHand)}</span>
+              <span className="block text-meta text-muted">of {num(s.reorderLevel)}</span>
+            </td>
+            {!compactRows && (
+              <td className={`${tableCls.td} hidden text-right sm:table-cell`}>
+                {s.incomingQty ? (
+                  <>
+                    <span className="num text-body text-ink">+{num(s.incomingQty)}</span>
+                    {s.incomingEta && <span className="block text-meta text-muted">ETA {date(s.incomingEta, false)}</span>}
+                  </>
+                ) : (
+                  <span className="text-secondary font-medium text-warn"><span aria-hidden="true">⚠ </span>No purchase order open</span>
+                )}
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
 export function StockAlertsList({ items, title = "Stock alerts", href }: { items: StockAlert[]; title?: string; href?: string }) {
+  const noPo = items.filter((s) => !s.incomingQty).length;
   return (
     <SectionCard
       title={title}
       subtitle="SKUs at or below reorder level"
-      action={href ? <Link href={href} className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-1.5 text-[12.5px] font-medium hover:bg-surface-2">View all<Icon name="arrowRight" size={14} /></Link> : <Pill tone="bad">{items.length} SKUs</Pill>}
+      action={href ? <SheetLink href={href}>Open operations</SheetLink> : noPo ? <span className="font-medium text-warn"><span aria-hidden="true">⚠ </span>{noPo} without a purchase order</span> : undefined}
     >
-      <ul className="flex flex-col gap-4">
-        {items.map((s) => {
-          const ratio = s.reorderLevel ? s.onHand / s.reorderLevel : 0;
-          return (
-            <li key={s.sku}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-[13.5px] font-medium">{s.name}</span>
-                  <span className="text-[12px] text-muted">{s.sku}</span>
-                </span>
-                <span className="tabular shrink-0 text-[12.5px] font-medium">{num(s.onHand)}<span className="text-muted"> / {num(s.reorderLevel)}</span></span>
-              </div>
-              <div className="mt-1.5">
-                <StripedBar value={s.onHand} target={s.reorderLevel} tone={ratio < 0.25 ? "tang" : "sun"} label={`${s.name}: ${s.onHand} on hand of reorder level ${s.reorderLevel}`} height="h-2" />
-              </div>
-              <p className="mt-1 text-[12px] text-muted">
-                {s.incomingQty ? <>+{num(s.incomingQty)} incoming{s.incomingEta ? `, ETA ${date(s.incomingEta, false)}` : ""}</> : <span className="font-medium text-bad">No purchase order open</span>}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-    </SectionCard>
-  );
-}
-
-export function OverdueTable({ invoices }: { invoices: OverdueInvoice[] }) {
-  return (
-    <SectionCard title="Overdue invoice list" subtitle="Sorted by days overdue">
-      <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
-        <table className="w-full min-w-[560px] text-left text-[13px]">
-          <thead className="text-[12px] text-muted">
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-3 font-normal">Invoice</th>
-              <th scope="col" className="py-2 pr-3 font-normal">Customer</th>
-              <th scope="col" className="py-2 pr-3 font-normal">Due</th>
-              <th scope="col" className="py-2 pr-3 text-right font-normal">Days late</th>
-              <th scope="col" className="py-2 text-right font-normal">Amount due</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((i) => (
-              <tr key={i.id} className="border-b border-line last:border-0">
-                <td className="py-2.5 pr-3 font-medium">{i.id}</td>
-                <td className="py-2.5 pr-3">{i.customerName}</td>
-                <td className="py-2.5 pr-3 text-ink-2">{date(i.dueDate)}</td>
-                <td className="py-2.5 pr-3 text-right">
-                  <Pill tone={i.daysOverdue > 60 ? "bad" : i.daysOverdue > 30 ? "warn" : "neutral"}>{i.daysOverdue}</Pill>
-                </td>
-                <td className="tabular py-2.5 text-right font-medium">{aed(i.amountDue)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {items.length ? <StockTable items={items} /> : <p className="text-secondary text-muted">Every SKU is above its reorder level.</p>}
     </SectionCard>
   );
 }
 
 const CHANNEL_LABEL = { google: "Google Ads", meta: "Meta", linkedin: "LinkedIn" } as const;
-const CHANNEL_DOT = { google: "bg-tang-400", linkedin: "bg-sun-400", meta: "bg-lime-300" } as const; // same order/colours as the channel breakdowns
+/** Fixed channel order, matching series 1 to 3. */
+export const CHANNELS = ["google", "linkedin", "meta"] as const;
+export const CHANNEL_COLOUR = { google: "var(--series-1)", linkedin: "var(--series-2)", meta: "var(--series-3)" } as const;
 export function channelLabel(c: CampaignRow["channel"]) { return CHANNEL_LABEL[c]; }
 
 export function CampaignTable({ rows }: { rows: CampaignRow[] }) {
+  const sorted = [...rows].sort((a, b) => CHANNELS.indexOf(a.channel) - CHANNELS.indexOf(b.channel) || b.spend - a.spend);
   return (
-    <SectionCard title="Campaigns" subtitle="November to date">
-      <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
-        <table className="w-full min-w-[620px] text-left text-[13px]">
-          <thead className="text-[12px] text-muted">
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-3 font-normal">Campaign</th>
-              <th scope="col" className="py-2 pr-3 font-normal">Channel</th>
-              <th scope="col" className="py-2 pr-3 text-right font-normal">Spend</th>
-              <th scope="col" className="py-2 pr-3 text-right font-normal">Leads</th>
-              <th scope="col" className="py-2 pr-3 text-right font-normal">Cost per lead</th>
-              <th scope="col" className="py-2 text-right font-normal">Deals won</th>
+    <SectionCard title="Campaigns" subtitle="November to date, grouped by channel">
+      <div className="overflow-x-auto">
+        <table className={`${tableCls.table} min-w-[340px]`}>
+          <caption className="sr-only">Campaigns: spend, leads, cost per lead and deals won</caption>
+          <thead>
+            <tr>
+              <th scope="col" className={tableCls.th}>Campaign</th>
+              <th scope="col" className={`${tableCls.th} text-right`}>Spend</th>
+              <th scope="col" className={`${tableCls.th} text-right`}>Leads</th>
+              <th scope="col" className={`${tableCls.th} hidden text-right sm:table-cell`}>Cost per lead</th>
+              <th scope="col" className={`${tableCls.th} text-right`}>Deals</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((c) => (
-              <tr key={c.id} className="border-b border-line last:border-0">
-                <td className="py-2.5 pr-3 font-medium">{c.name}</td>
-                <td className="py-2.5 pr-3"><span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`size-2.5 rounded-[3px] ${CHANNEL_DOT[c.channel]}`} />{CHANNEL_LABEL[c.channel]}</span></td>
-                <td className="tabular py-2.5 pr-3 text-right">{aed(c.spend)}</td>
-                <td className="tabular py-2.5 pr-3 text-right">{num(c.leads)}</td>
-                <td className="tabular py-2.5 pr-3 text-right">{c.costPerLead === null ? <span className="text-bad">No leads</span> : aed(c.costPerLead)}</td>
-                <td className="tabular py-2.5 text-right">{c.dealsWon}</td>
+            {sorted.map((c) => (
+              <tr key={c.id} className="transition-colors duration-[120ms] hover:bg-sunken">
+                <th scope="row" className={`${tableCls.td} font-normal`}>
+                  <span className="block text-body leading-snug text-ink">{c.name}</span>
+                  <span className="flex items-center gap-1.5 text-meta text-muted">
+                    <span aria-hidden="true" className="size-2 rounded-[2px]" style={{ background: CHANNEL_COLOUR[c.channel] }} />
+                    {CHANNEL_LABEL[c.channel]}
+                  </span>
+                </th>
+                <td className={`${tableCls.td} ${tableCls.num}`}>{compact(c.spend)}</td>
+                <td className={`${tableCls.td} ${tableCls.num}`}>{num(c.leads)}</td>
+                <td className={`${tableCls.td} hidden text-right sm:table-cell`}>
+                  {c.costPerLead === null ? <span className="text-secondary font-medium text-warn"><span aria-hidden="true">⚠ </span>No leads yet</span> : <span className="num text-body">{num(c.costPerLead)}</span>}
+                </td>
+                <td className={`${tableCls.td} ${tableCls.num}`}>{c.dealsWon}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className="mt-3 text-meta text-muted">Spend and cost per lead in AED. Deals are closed-won deals attributed to each campaign.</p>
     </SectionCard>
   );
 }
 
+/** Payroll: restricted, visibly marked. The canAccess(profile, "payroll") gate stays in the page. */
 export function PayrollCard({ data }: { data: PayrollSummary }) {
+  const avg = data.headcount > 0 ? data.monthlyTotal / data.headcount : null;
   return (
     <SectionCard
       title="Payroll"
-      subtitle="Restricted: CEO and CFO only"
-      action={<span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[12px] font-medium text-white"><Icon name="lock" size={12} />Confidential</span>}
+      subtitle={
+        <span className="inline-flex items-center gap-1.5">
+          <Icon name="lock" size={14} />
+          Visible to CEO and CFO only
+        </span>
+      }
     >
-      <div className="grid grid-cols-2 gap-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
         <div>
-          <p className="text-[13px] text-muted">Monthly payroll</p>
-          <p className="tabular mt-1 text-[28px] font-medium leading-none tracking-[-0.03em]"><span className="mr-1 align-[0.35em] text-[0.45em] text-muted">AED</span>{compact(data.monthlyTotal)}</p>
+          <dt className="text-secondary text-muted">Monthly payroll</dt>
+          <dd className="num mt-1.5 text-fig-sm"><Aed />{compact(data.monthlyTotal)}</dd>
         </div>
-        <div>
-          <p className="text-[13px] text-muted">Headcount</p>
-          <p className="tabular mt-1 text-[28px] font-medium leading-none tracking-[-0.03em]">{data.headcount}</p>
+        <div className="border-l border-line pl-6">
+          <dt className="text-secondary text-muted">People</dt>
+          <dd className="num mt-1.5 text-fig-sm">{num(data.headcount)}</dd>
         </div>
-      </div>
-      <p className="mt-4 text-[12.5px] text-muted">Average cost per employee {aed(Math.round(data.monthlyTotal / Math.max(1, data.headcount)))} a month.</p>
+        {avg !== null && (
+          <div className="sm:border-l sm:border-line sm:pl-6">
+            <dt className="text-secondary text-muted">Average per person</dt>
+            <dd className="num mt-1.5 text-fig-sm"><Aed />{compact(Math.round(avg))}</dd>
+          </div>
+        )}
+      </dl>
     </SectionCard>
   );
 }
@@ -237,7 +309,7 @@ export function PayrollCard({ data }: { data: PayrollSummary }) {
 export function NoAccess({ area }: { area: string }) {
   return (
     <SectionCard title="Not available">
-      <p className="text-[14px] text-ink-2">Your role does not include {area} data. Ask an administrator if you need it.</p>
+      <p className="text-body text-ink-2">Your role does not include {area} data. Ask an administrator if you need it.</p>
     </SectionCard>
   );
 }
