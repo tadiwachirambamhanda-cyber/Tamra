@@ -18,8 +18,10 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 export function KpiStrip({ kpis, label = "Key figures" }: { kpis: Kpi[]; label?: string }) {
   if (!kpis.length) return null;
   return (
-    <section aria-label={label} className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 2xl:grid-cols-4">
-      {kpis.map((k) => <KpiCard key={k.key} kpi={k} lowerIsBetter={LOWER_IS_BETTER.has(k.key)} />)}
+    <section aria-label={label} className="@container">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 @2xl:grid-cols-4">
+        {kpis.map((k) => <KpiCard key={k.key} kpi={k} size="sm" lowerIsBetter={LOWER_IS_BETTER.has(k.key)} />)}
+      </div>
     </section>
   );
 }
@@ -27,7 +29,7 @@ export function KpiStrip({ kpis, label = "Key figures" }: { kpis: Kpi[]; label?:
 export function PageSkeleton() {
   return (
     <div role="status" aria-label="Loading dashboard" className="grid gap-5">
-      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px]" />)}
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">

@@ -32,27 +32,27 @@ const round = (n: number, to = 100) => Math.round(n / to) * to;
 interface KpiDef extends T.Kpi { domains: readonly Domain[] } // readable when ANY domain is readable
 
 const KPI_DEFS: KpiDef[] = [
-  { key: "revenue_mtd", label: "Revenue, November to date", value: 3_912_400, unit: "aed", deltaPct: 6.4, domains: ["finance", "crm"] },
+  { key: "revenue_mtd", label: "Revenue, Nov to date", value: 3_912_400, unit: "aed", deltaPct: 6.4, domains: ["finance", "crm"] },
   { key: "target_attainment", label: "Q4 target attainment", value: 87.3, unit: "pct", deltaPct: 4.1, domains: ["targets"] },
   { key: "pipeline_value", label: "Open pipeline", value: 18_640_000, unit: "aed", deltaPct: 4.2, domains: ["crm"] },
   { key: "deals_won", label: "Deals won this month", value: 23, unit: "count", deltaPct: -8.0, domains: ["crm"] },
   { key: "win_rate", label: "Win rate", value: 31.5, unit: "pct", deltaPct: 2.3, domains: ["crm"] },
-  { key: "receivables", label: "Receivables outstanding", value: 6_482_900, unit: "aed", deltaPct: -3.1, domains: ["finance"] },
+  { key: "receivables", label: "Receivables", value: 6_482_900, unit: "aed", deltaPct: -3.1, domains: ["finance"] },
   { key: "overdue_amount", label: "Overdue invoices", value: 1_268_350, unit: "aed", deltaPct: 12.4, domains: ["finance"] },
   { key: "collection_rate", label: "Invoice collection rate", value: 82.6, unit: "pct", deltaPct: 1.8, domains: ["finance"] },
-  { key: "cash_in_mtd", label: "Cash collected, November", value: 3_407_800, unit: "aed", deltaPct: 5.2, domains: ["finance"] },
-  { key: "marketing_spend", label: "Marketing spend, November", value: 186_400, unit: "aed", deltaPct: 9.8, domains: ["marketing"] },
+  { key: "cash_in_mtd", label: "Cash collected, Nov", value: 3_407_800, unit: "aed", deltaPct: 5.2, domains: ["finance"] },
+  { key: "marketing_spend", label: "Marketing spend, Nov", value: 186_400, unit: "aed", deltaPct: 9.8, domains: ["marketing"] },
   { key: "leads", label: "Leads this month", value: 412, unit: "count", deltaPct: 14.2, domains: ["marketing"] },
   { key: "cost_per_lead", label: "Cost per lead", value: 452, unit: "aed", deltaPct: -4.0, domains: ["marketing"] },
   { key: "open_orders", label: "Open sales orders", value: 148, unit: "count", deltaPct: 3.5, domains: ["erp"] },
   { key: "on_time_delivery", label: "On-time delivery", value: 93.4, unit: "pct", deltaPct: -1.2, domains: ["erp"] },
-  { key: "stock_alerts", label: "SKUs below reorder level", value: 9, unit: "count", deltaPct: 28.6, domains: ["erp"] },
+  { key: "stock_alerts", label: "SKUs below reorder", value: 9, unit: "count", deltaPct: 28.6, domains: ["erp"] },
   { key: "inventory_value", label: "Inventory value", value: 7_915_200, unit: "aed", deltaPct: -2.4, domains: ["erp"] },
 ];
 
 export async function kpis(p: Profile): Promise<T.Kpi[]> {
   return KPI_DEFS.filter((k) => k.domains.some((d) => canAccess(p, d))).map(
-    ({ domains: _d, ...kpi }) => kpi,
+    ({ key, label, value, unit, deltaPct }) => ({ key, label, value, unit, deltaPct }),
   );
 }
 
@@ -237,7 +237,7 @@ const ACTIVITY: (T.ActivityItem & { domain: Domain })[] = [
 export async function recentActivity(p: Profile, limit = 8): Promise<T.ActivityItem[]> {
   return ACTIVITY.filter((a) => canAccess(p, a.domain))
     .slice(0, limit)
-    .map(({ domain: _d, ...item }) => item);
+    .map(({ id, title, subtitle, amount, kind, date }) => ({ id, title, subtitle, amount, kind, date }));
 }
 
 // Compile-time proof that this module satisfies the contract.

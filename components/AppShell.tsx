@@ -228,9 +228,10 @@ export function AppShell({
       </a>
 
       {/* Desktop sidebar */}
+      <div className="hidden shrink-0 border-r border-line bg-surface lg:block">
       <aside
         aria-label="Main"
-        className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface px-5 py-6 transition-[width] duration-200 lg:flex ${collapsed ? "w-[92px]" : "w-[252px]"}`}
+        className={`sticky top-0 flex h-dvh flex-col px-5 py-6 transition-[width] duration-200 ${collapsed ? "w-[92px]" : "w-[252px]"}`}
       >
         <Brand collapsed={collapsed} />
         <nav aria-label="Primary" className="mt-8">
@@ -249,6 +250,7 @@ export function AppShell({
           </button>
         </div>
       </aside>
+      </div>
 
       {/* Mobile drawer: native modal dialog gives focus trapping and Esc to close. */}
       <dialog
@@ -315,7 +317,7 @@ export function AppShell({
                 </span>
                 <span className="hidden flex-col leading-tight sm:flex">
                   <span className="text-[13px] font-medium">{displayName}</span>
-                  <span className="text-[12px] text-muted">{profile.email ?? roleLabel(profile)}</span>
+                  <span className="text-[12px] text-muted">{profile.email ?? (profile.name ? roleLabel(profile) : "Tamra")}</span>
                 </span>
                 <span className="sr-only sm:hidden">Signed in as {displayName}</span>
               </div>

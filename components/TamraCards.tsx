@@ -102,7 +102,7 @@ export function InsightCard({ title, body, href, cta }: { title: string; body: s
           </Link>
         )}
       </div>
-      <div aria-hidden="true" className="absolute bottom-4 right-4 top-4 grid w-[26%] max-w-[120px] grid-cols-3 gap-1.5 opacity-90">
+      <div aria-hidden="true" className="absolute right-5 top-1/2 grid w-[24%] max-w-[112px] -translate-y-1/2 grid-cols-3 auto-rows-[18px] gap-1.5 opacity-90 sm:auto-rows-[22px]">
         {blocks.map((b, i) => <span key={i} className={`stripes rounded-md ${b}`} />)}
       </div>
     </section>
@@ -176,7 +176,7 @@ export function OverdueTable({ invoices }: { invoices: OverdueInvoice[] }) {
 }
 
 const CHANNEL_LABEL = { google: "Google Ads", meta: "Meta", linkedin: "LinkedIn" } as const;
-const CHANNEL_DOT = { google: "bg-sun-400", meta: "bg-tang-400", linkedin: "bg-lime-500" } as const;
+const CHANNEL_DOT = { google: "bg-tang-400", linkedin: "bg-sun-400", meta: "bg-lime-300" } as const; // same order/colours as the channel breakdowns
 export function channelLabel(c: CampaignRow["channel"]) { return CHANNEL_LABEL[c]; }
 
 export function CampaignTable({ rows }: { rows: CampaignRow[] }) {

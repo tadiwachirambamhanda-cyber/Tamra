@@ -18,7 +18,7 @@ export function KpiCard({
   /** Render without its own card (for stacking inside another card, as in the reference). */
   bare?: boolean;
   hint?: string;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
 }) {
   const d = kpi.deltaPct;
   const good = d === undefined ? undefined : lowerIsBetter ? d <= 0 : d >= 0;
@@ -27,12 +27,12 @@ export function KpiCard({
   const body = (
     <div className="min-w-0">
       <p className="text-[13px] text-muted">{kpi.label}</p>
-      <p className={`tabular mt-1 font-medium leading-none tracking-[-0.03em] ${size === "lg" ? "text-[34px] sm:text-[40px]" : "text-[28px] sm:text-[30px]"}`}>
+      <p className={`tabular mt-1 font-medium leading-none tracking-[-0.03em] ${size === "lg" ? "text-[34px] sm:text-[40px]" : size === "sm" ? "text-[22px] sm:text-[28px]" : "text-[28px] sm:text-[30px]"}`}>
         {prefix && <span className="mr-1 align-[0.35em] text-[0.45em] font-medium tracking-normal text-muted">{prefix}</span>}
         {rest}
       </p>
       {d !== undefined && (
-        <p className={`mt-2 flex items-center gap-1 text-[12.5px] ${good ? "text-lime-700" : "text-bad"}`}>
+        <p className={`mt-2 flex flex-wrap items-center gap-x-1 text-[12px] sm:text-[12.5px] ${good ? "text-lime-700" : "text-bad"}`}>
           <Icon name={d >= 0 ? "up" : "down"} size={14} strokeWidth={2.2} />
           <span className="font-medium">{d > 0 ? "+" : ""}{d.toFixed(1)}%</span>
           <span className="text-muted">{hint}</span>
@@ -42,7 +42,7 @@ export function KpiCard({
     </div>
   );
   if (bare) return body;
-  return <div className="min-w-0 rounded-[28px] bg-surface p-5 shadow-card sm:p-6">{body}</div>;
+  return <div className={`min-w-0 bg-surface shadow-card ${size === "sm" ? "rounded-[22px] p-4 sm:rounded-[28px] sm:p-5" : "rounded-[28px] p-5 sm:p-6"}`}>{body}</div>;
 }
 
 /** Keys where a rising number is bad news. */

@@ -43,7 +43,8 @@ export function BarChartCard({
   const hasTarget = points.some((p) => p.target !== undefined);
   const total = points.reduce((s, p) => s + p.actual, 0);
   const totalTarget = points.reduce((s, p) => s + (p.target ?? 0), 0);
-  const max = niceMax(Math.max(...points.map((p) => Math.max(p.actual, p.target ?? 0)), 1));
+  // Headroom above the tallest bar so the tooltip can sit over the active bar.
+  const max = niceMax(Math.max(...points.map((p) => Math.max(p.actual, p.target ?? 0)), 1) * 1.3);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
   const labelEvery = Math.max(1, Math.ceil(points.length / 7));
   const a = points[Math.min(active, points.length - 1)];
@@ -70,7 +71,7 @@ export function BarChartCard({
                 )}
               </h2>
             </div>
-            <div className="flex flex-col items-end gap-3">
+            <div className="flex items-center gap-2">
               {ranges.length > 1 && (
                 <div className="relative">
                   <label htmlFor={`${id}-range`} className="sr-only">Date range</label>
@@ -85,19 +86,20 @@ export function BarChartCard({
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
                 </div>
               )}
-              <ul className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[12px] text-ink-2" aria-label="Legend">
-                {hasTarget ? (
-                  <>
-                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-lime-500" />Met target</li>
-                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-sun-400" />Below target</li>
-                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-grey-bar ring-1 ring-line" />Target</li>
-                  </>
-                ) : (
-                  <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-lime-500" />{metricLabel}</li>
-                )}
-              </ul>
             </div>
           </div>
+
+          <ul className="mt-4 flex flex-wrap gap-x-4 sm:justify-end gap-y-1 text-[12px] text-ink-2" aria-label="Legend">
+            {hasTarget ? (
+              <>
+                <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-lime-500" />Met target</li>
+                <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-sun-400" />Below target</li>
+                <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-grey-bar ring-1 ring-line" />Target</li>
+              </>
+            ) : (
+              <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-lime-500" />{metricLabel}</li>
+            )}
+          </ul>
 
           {/* Chart */}
           <div
@@ -111,7 +113,7 @@ export function BarChartCard({
               if (e.key === "Home") { e.preventDefault(); setActive(0); }
               if (e.key === "End") { e.preventDefault(); setActive(points.length - 1); }
             }}
-            className="relative mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
+            className="relative mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
           >
             {/* y axis */}
             <div aria-hidden="true" className="relative h-[220px] w-9 text-right text-[11px] text-muted sm:h-[250px]">
@@ -156,8 +158,11 @@ export function BarChartCard({
               {a && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-0 z-10 w-max min-w-[150px] -translate-x-1/2 rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-card"
-                  style={{ left: `clamp(80px, ${((active + 0.5) / points.length) * 100}%, calc(100% - 80px))` }}
+                  className="pointer-events-none absolute z-10 w-max min-w-[150px] -translate-x-1/2 rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-card"
+                  style={{
+                    left: `clamp(80px, ${((active + 0.5) / points.length) * 100}%, calc(100% - 80px))`,
+                    bottom: `min(calc(${(Math.max(a.actual, a.target ?? 0) / max) * 100}% + 10px), calc(100% - ${a.target !== undefined ? 76 : 44}px))`,
+                  }}
                 >
                   <p className="text-[11px] text-muted">{a.label}</p>
                   <p className="mt-1 flex justify-between gap-4"><span className="flex items-center gap-1.5"><span className={`size-2 rounded-full ${a.target === undefined || a.actual >= a.target ? "bg-lime-500" : "bg-sun-400"}`} />Actual</span><span className="tabular font-medium">{aed(a.actual, { compact: true })}</span></p>
