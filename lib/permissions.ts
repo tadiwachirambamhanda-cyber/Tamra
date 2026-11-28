@@ -28,15 +28,13 @@ const ROLE_DOMAINS: Record<Role, readonly Domain[]> = {
 
 export interface Profile {
   role: Role;
-  /** Finance leads (CFO, Financial Controller) may also read payroll. */
-  financeLead?: boolean;
-  /** Set for account managers who should only see their own deals. */
-  ownerId?: string | null;
+  /** True only for the CFO. Payroll is visible to the CFO and nobody else. */
+  isCfo?: boolean;
 }
 
 export function canAccess(profile: Profile, domain: Domain): boolean {
   if (domain === "payroll") {
-    return profile.role === "ceo" || (profile.role === "finance" && !!profile.financeLead);
+    return profile.role === "finance" && !!profile.isCfo;
   }
   return ROLE_DOMAINS[profile.role].includes(domain);
 }
