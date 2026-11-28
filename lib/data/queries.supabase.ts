@@ -61,88 +61,196 @@ const sum = (rows: Row[], k: string) => rows.reduce((a, r) => a + n(r[k]), 0);
 const monthOf = (iso: string) => iso.slice(0, 7);
 
 // --- KPIs ------------------------------------------------------------------------------------
+// Keys, labels, units and domain gating mirror lib/data/fixtures.ts (the UI depends on them).
+const monthStart = (iso: string) => iso.slice(0, 7) + "-01";
+const prevMonthStart = (iso: string) => {
+  const d = new Date(monthStart(iso) + "T00:00:00Z");
+  d.setUTCMonth(d.getUTCMonth() - 1);
+  return d.toISOString().slice(0, 10);
+};
+const MONTH_NAME = MONTHS[Number(TODAY.slice(5, 7)) - 1];
+
+/** Revenue rows (date, amount): invoices for finance, closed-won deals for crm-only callers. */
+async function revenueRows(db: Db, p: Profile, from: string, to: string): Promise<{ date: string; amount: number }[]> {
+  if (canAccess(p, "finance")) {
+    const r = await all(db, "fin_invoices", "id,date,total", (q) => q.gte("date", from).lte("date", to));
+    return r.map((x) => ({ date: String(x.date), amount: n(x.total) }));
+  }
+  const r = await all(db, "crm_deals", "id,closedate,amount", (q) => q.eq("dealstage", "closedwon").gte("closedate", from).lte("closedate", to));
+  return r.map((x) => ({ date: String(x.closedate), amount: n(x.amount) }));
+}
+const within = <R extends { date: string; amount: number }>(rows: R[], from: string, to: string) =>
+  rows.filter((r) => r.date >= from && r.date <= to).reduce((a, r) => a + r.amount, 0);
+
 export async function kpis(p: Profile): Promise<T.Kpi[]> {
   const db = await createClient();
   const out: T.Kpi[] = [];
-  const from30 = addDays(TODAY, -29), from60 = addDays(TODAY, -59), prevEnd = addDays(TODAY, -30);
+  const m0 = monthStart(TODAY), pm0 = prevMonthStart(TODAY);
+  // Same number of days into the previous month, for like-for-like deltas.
+  const pmEnd = addDays(pm0, Number(TODAY.slice(8, 10)) - 1);
+  const d90 = addDays(TODAY, -89), p90s = addDays(TODAY, -179), p90e = addDays(TODAY, -90);
+  const fin = canAccess(p, "finance"), crm = canAccess(p, "crm"), mkt = canAccess(p, "marketing"), erp = canAccess(p, "erp");
 
-  if (canAccess(p, "finance")) {
-    const inv = await all(db, "fin_invoices", "id,date,total", (q) => q.gte("date", from60).lte("date", TODAY));
-    const cur = sum(inv.filter((r) => String(r.date) >= from30), "total");
-    const prev = sum(inv.filter((r) => String(r.date) <= prevEnd), "total");
-    out.push({ key: "revenue", label: "Revenue (30d)", value: money(cur), unit: "aed", deltaPct: pct(cur, prev) });
-
-    const pay = await all(db, "fin_payments", "id,date,amount", (q) => q.gte("date", from60).lte("date", TODAY));
-    const pc = sum(pay.filter((r) => String(r.date) >= from30), "amount");
-    const pp = sum(pay.filter((r) => String(r.date) <= prevEnd), "amount");
-    out.push({ key: "cash", label: "Cash collected (30d)", value: money(pc), unit: "aed", deltaPct: pct(pc, pp) });
-
-    const od = await all(db, "fin_invoices", "id,amount_due", (q) => q.eq("status", "AUTHORISED").lt("due_date", TODAY));
-    out.push({ key: "overdue", label: "Overdue receivables", value: money(sum(od, "amount_due")), unit: "aed" });
+  if (fin || crm) {
+    const rows = await revenueRows(db, p, pm0, TODAY);
+    const cur = within(rows, m0, TODAY), prev = within(rows, pm0, pmEnd);
+    out.push({ key: "revenue_mtd", label: `Revenue, ${MONTH_NAME} to date`, value: money(cur), unit: "aed", deltaPct: pct(cur, prev) });
   }
-  if (canAccess(p, "crm")) {
+
+  if (canAccess(p, "targets") && crm) {
+    // Quarter to date vs the full previous quarter; deltaPct is the change in attainment points.
+    const qm = Math.floor((Number(TODAY.slice(5, 7)) - 1) / 3) * 3 + 1;
+    const y = TODAY.slice(0, 4);
+    const qStart = `${y}-${String(qm).padStart(2, "0")}-01`;
+    const pqm = qm - 3 > 0 ? qm - 3 : qm + 9;
+    const pqy = qm - 3 > 0 ? y : String(Number(y) - 1);
+    const pqStart = `${pqy}-${String(pqm).padStart(2, "0")}-01`;
+    const pqEnd = addDays(qStart, -1);
+    const [tg, won] = await Promise.all([
+      all(db, "sales_targets", "owner_id,month,target_aed", (q) => q.gte("month", pqStart.slice(0, 7)).lte("month", TODAY.slice(0, 7)), ["month", "owner_id"]),
+      all(db, "crm_deals", "id,closedate,amount", (q) => q.eq("dealstage", "closedwon").gte("closedate", pqStart).lte("closedate", TODAY)),
+    ]);
+    const att = (from: string, to: string) => {
+      const t = sum(tg.filter((r) => String(r.month) >= from.slice(0, 7) && String(r.month) <= to.slice(0, 7)), "target_aed");
+      const w = sum(won.filter((r) => String(r.closedate) >= from && String(r.closedate) <= to), "amount");
+      return t > 0 ? (w / t) * 100 : null;
+    };
+    const cur = att(qStart, TODAY), prev = att(pqStart, pqEnd);
+    if (cur !== null) {
+      out.push({
+        key: "target_attainment", label: `Q${Math.floor(qm / 3) + 1} target attainment`, value: Math.round(cur * 10) / 10, unit: "pct",
+        deltaPct: prev !== null ? Math.round((cur - prev) * 10) / 10 : undefined,
+      });
+    }
+  }
+
+  if (crm) {
     const open = await all(db, "crm_deals", "id,amount", (q) => q.in("dealstage", [...OPEN_STAGES]));
-    out.push({ key: "pipeline", label: "Open pipeline", value: money(sum(open, "amount")), unit: "aed" });
-    out.push({ key: "open_deals", label: "Open deals", value: open.length, unit: "count" });
+    out.push({ key: "pipeline_value", label: "Open pipeline", value: money(sum(open, "amount")), unit: "aed" });
+
+    const closed = await all(db, "crm_deals", "id,dealstage,closedate",
+      (q) => q.in("dealstage", ["closedwon", "closedlost"]).gte("closedate", p90s).lte("closedate", TODAY));
+    const wonIn = (from: string, to: string) => closed.filter((r) => r.dealstage === "closedwon" && String(r.closedate) >= from && String(r.closedate) <= to).length;
+    const lostIn = (from: string, to: string) => closed.filter((r) => r.dealstage === "closedlost" && String(r.closedate) >= from && String(r.closedate) <= to).length;
+    const wCur = wonIn(m0, TODAY), wPrev = wonIn(pm0, pmEnd);
+    out.push({ key: "deals_won", label: "Deals won this month", value: wCur, unit: "count", deltaPct: pct(wCur, wPrev) });
+    const rate = (from: string, to: string) => { const w = wonIn(from, to), l = lostIn(from, to); return w + l > 0 ? (w / (w + l)) * 100 : null; };
+    const rc = rate(d90, TODAY), rp = rate(p90s, p90e);
+    if (rc !== null) {
+      out.push({ key: "win_rate", label: "Win rate", value: Math.round(rc * 10) / 10, unit: "pct", deltaPct: rp ? pct(rc, rp) : undefined });
+    }
   }
-  if (canAccess(p, "marketing")) {
-    const ins = await all(db, "mkt_insights_daily", "campaign_id,date,spend_aed,leads", (q) => q.gte("date", from30).lte("date", TODAY), ["date", "campaign_id"]);
-    const spend = sum(ins, "spend_aed"), leads = sum(ins, "leads");
-    out.push({ key: "spend", label: "Ad spend (30d)", value: money(spend), unit: "aed" });
-    out.push({ key: "leads", label: "Leads (30d)", value: leads, unit: "count" });
-    if (leads > 0) out.push({ key: "cpl", label: "Cost per lead", value: money(spend / leads), unit: "aed" });
+
+  if (fin) {
+    const ar = await all(db, "fin_invoices", "id,amount_due,due_date", (q) => q.eq("status", "AUTHORISED"));
+    out.push({ key: "receivables", label: "Receivables", value: money(sum(ar, "amount_due")), unit: "aed" });
+    out.push({
+      key: "overdue_amount", label: "Overdue invoices", unit: "aed",
+      value: money(sum(ar.filter((r) => String(r.due_date) < TODAY), "amount_due")),
+    });
+
+    // Collection rate: share of invoiced value (all invoices on file) that has been paid.
+    const inv = await all(db, "fin_invoices", "id,total,amount_paid");
+    const tot = sum(inv, "total");
+    if (tot > 0) out.push({ key: "collection_rate", label: "Invoice collection rate", value: Math.round((sum(inv, "amount_paid") / tot) * 1000) / 10, unit: "pct" });
+
+    const pay = (await all(db, "fin_payments", "id,date,amount", (q) => q.gte("date", pm0).lte("date", TODAY)))
+      .map((r) => ({ date: String(r.date), amount: n(r.amount) }));
+    const c = within(pay, m0, TODAY);
+    out.push({ key: "cash_in_mtd", label: `Cash collected, ${MONTH_NAME}`, value: money(c), unit: "aed", deltaPct: pct(c, within(pay, pm0, pmEnd)) });
   }
-  if (canAccess(p, "erp")) {
-    const prods = await all(db, "erp_products", "sku,on_hand,reorder_level", (q) => q.eq("active", true), "sku");
-    out.push({ key: "stock_alerts", label: "Low-stock items", value: prods.filter((r) => n(r.on_hand) < n(r.reorder_level)).length, unit: "count" });
+
+  if (mkt) {
+    const ins = await all(db, "mkt_insights_daily", "campaign_id,date,spend_aed,leads", (q) => q.gte("date", pm0).lte("date", TODAY), ["date", "campaign_id"]);
+    const agg = (from: string, to: string) => {
+      const r = ins.filter((x) => String(x.date) >= from && String(x.date) <= to);
+      return { spend: sum(r, "spend_aed"), leads: sum(r, "leads") };
+    };
+    const c = agg(m0, TODAY), pv = agg(pm0, pmEnd);
+    out.push({ key: "marketing_spend", label: `Marketing spend, ${MONTH_NAME}`, value: money(c.spend), unit: "aed", deltaPct: pct(c.spend, pv.spend) });
+    out.push({ key: "leads", label: "Leads this month", value: c.leads, unit: "count", deltaPct: pct(c.leads, pv.leads) });
+    if (c.leads > 0) {
+      out.push({
+        key: "cost_per_lead", label: "Cost per lead", value: money(c.spend / c.leads), unit: "aed",
+        deltaPct: pv.leads > 0 ? pct(c.spend / c.leads, pv.spend / pv.leads) : undefined,
+      });
+    }
+  }
+
+  if (erp) {
     const { count, error } = await db.from("erp_sales_orders").select("id", { count: "exact", head: true }).in("status", ["to_deliver", "waiting_stock"]);
     if (error) throw new Error(`erp_sales_orders: ${error.message}`);
-    out.push({ key: "open_orders", label: "Orders to deliver", value: count ?? 0, unit: "count" });
-  }
-  if (canAccess(p, "payroll")) {
-    const s = await payroll(p);
-    out.push({ key: "payroll", label: "Monthly payroll", value: s.monthlyTotal, unit: "aed" });
+    out.push({ key: "open_orders", label: "Open sales orders", value: count ?? 0, unit: "count" });
+
+    const del = await all(db, "erp_sales_orders", "id,delivered_date,promised_date",
+      (q) => q.eq("status", "delivered").not("delivered_date", "is", null).not("promised_date", "is", null).gte("delivered_date", p90s).lte("delivered_date", TODAY));
+    const ot = (from: string, to: string) => {
+      const r = del.filter((x) => String(x.delivered_date) >= from && String(x.delivered_date) <= to);
+      return r.length ? (r.filter((x) => String(x.delivered_date) <= String(x.promised_date)).length / r.length) * 100 : null;
+    };
+    const oc = ot(d90, TODAY), op = ot(p90s, p90e);
+    if (oc !== null) out.push({ key: "on_time_delivery", label: "On-time delivery", value: Math.round(oc * 10) / 10, unit: "pct", deltaPct: op ? pct(oc, op) : undefined });
+
+    const prods = await all(db, "erp_products", "sku,on_hand,reorder_level,unit_cost_aed", (q) => q.eq("active", true), "sku");
+    out.push({ key: "stock_alerts", label: "SKUs below reorder", value: prods.filter((r) => n(r.on_hand) < n(r.reorder_level)).length, unit: "count" });
+    out.push({ key: "inventory_value", label: "Inventory value", value: money(prods.reduce((a, r) => a + n(r.on_hand) * n(r.unit_cost_aed), 0)), unit: "aed" });
   }
   return out;
 }
 
 // --- Revenue vs target ------------------------------------------------------------------------
 export async function revenueVsTarget(p: Profile, range: T.Range): Promise<T.SeriesPoint[]> {
-  if (!canAccess(p, "finance")) return [];
+  if (!canAccess(p, "crm") && !canAccess(p, "finance")) need(p, "finance");
   const db = await createClient();
 
-  // Buckets: 7d/30d daily, 90d weekly, 12m monthly (the only range with monthly targets).
-  type B = { label: string; start: string; end: string; month?: string };
+  // Buckets: 7d/30d daily, 90d weekly (13), 12m monthly.
+  type B = { label: string; start: string; end: string };
   const buckets: B[] = [];
   if (range === "12m") {
     const [y, m] = [Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7))];
     for (let i = 11; i >= 0; i--) {
       const d = new Date(Date.UTC(y, m - 1 - i, 1));
-      const ym = d.toISOString().slice(0, 7);
       const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-      buckets.push({ label: MONTHS[d.getUTCMonth()], start: ym + "-01", end: end > TODAY ? TODAY : end, month: ym });
+      buckets.push({ label: MONTHS[d.getUTCMonth()], start: d.toISOString().slice(0, 10), end: end > TODAY ? TODAY : end });
     }
   } else if (range === "90d") {
     for (let i = 12; i >= 0; i--) {
       const end = addDays(TODAY, -i * 7), start = addDays(end, -6);
-      buckets.push({ label: end.slice(5), start, end });
+      buckets.push({ label: `${Number(end.slice(8))} ${MONTHS[Number(end.slice(5, 7)) - 1]}`, start, end });
     }
   } else {
     const days = range === "7d" ? 7 : 30;
     for (let i = days - 1; i >= 0; i--) {
       const d = addDays(TODAY, -i);
-      buckets.push({ label: d.slice(5), start: d, end: d });
+      buckets.push({ label: `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`, start: d, end: d });
     }
   }
   const first = buckets[0].start;
-  const inv = await all(db, "fin_invoices", "id,date,total", (q) => q.gte("date", first).lte("date", TODAY));
-  const tgt = range === "12m" && canAccess(p, "targets")
+  const rows = await revenueRows(db, p, first, TODAY);
+  const showTarget = canAccess(p, "targets");
+  const tgt = showTarget
     ? await all(db, "sales_targets", "owner_id,month,target_aed", (q) => q.gte("month", monthOf(first)), ["month", "owner_id"]) : [];
+  const monthTarget = new Map<string, number>();
+  for (const r of tgt) monthTarget.set(String(r.month), (monthTarget.get(String(r.month)) ?? 0) + n(r.target_aed));
+  // A day's target is its month's target spread evenly over the month's days.
+  const dayTarget = (iso: string) => {
+    const mt = monthTarget.get(monthOf(iso));
+    if (mt === undefined) return null;
+    const dim = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).getUTCDate();
+    return mt / dim;
+  };
 
   return buckets.map((b) => {
-    const actual = money(sum(inv.filter((r) => String(r.date) >= b.start && String(r.date) <= b.end), "total"));
-    const mt = b.month ? tgt.filter((r) => r.month === b.month) : [];
-    return mt.length ? { label: b.label, actual, target: money(sum(mt, "target_aed")) } : { label: b.label, actual };
+    const actual = money(within(rows, b.start, b.end));
+    if (!showTarget) return { label: b.label, actual };
+    let t = 0, any = false;
+    for (let d = b.start; d <= b.end; d = addDays(d, 1)) {
+      const dt = dayTarget(d);
+      if (dt !== null) { t += dt; any = true; }
+    }
+    // Monthly buckets use the exact month target (the current month is not pro-rated to today).
+    const exact = range === "12m" ? monthTarget.get(monthOf(b.start)) : undefined;
+    return any ? { label: b.label, actual, target: money(exact ?? t) } : { label: b.label, actual };
   });
 }
 
