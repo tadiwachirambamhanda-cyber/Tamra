@@ -4,9 +4,9 @@ Stack: Next.js 16 (read node_modules/next/dist/docs before using any API), React
 
 ## Decisions
 - Roles: ceo, finance, sales, marketing, operations (see lib/permissions.ts, the single source of truth).
-- Payroll (`fin_employees`, salaries): CFO only. `profiles.is_cfo = true`. Not even the CEO.
+- Payroll (`fin_employees`, salaries): CEO and CFO only (`role = 'ceo'` or `role = 'finance' AND is_cfo = true`). Other finance staff and all other roles are denied.
 - Sales: every account manager sees the whole sales team's data. No per-owner scoping.
-- Everyone else sees only their own department (domains in lib/permissions.ts). CEO sees everything except payroll.
+- Everyone else sees only their own department (domains in lib/permissions.ts). CEO sees everything, payroll included.
 - Never send the Tamra key, the Supabase service-role key, or any secret to the browser. Env vars only; never commit them.
 - Pages never call the Tamra API. They read from Supabase, which a server-side sync fills.
 
