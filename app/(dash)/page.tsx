@@ -70,7 +70,7 @@ async function Home() {
     : erp
       ? { title: "Reorder before the January rush", body: "Fit-out projects peak after the new year. Raise purchase orders for the SKUs below reorder level now.", href: "/operations", cta: "Open operations" }
       : crm
-        ? { title: "Six account managers, one push", body: "Two managers are under 70% of their Q4 quota with five weeks left. Pair them on the largest proposals.", href: "/sales", cta: "Open sales" }
+        ? { title: "Back the managers behind quota", body: `${quota?.filter((q) => q.achieved / q.target < 0.7).length ?? 0} account managers are under 70% of their Q4 quota with five weeks left. Pair them on the largest proposals.`, href: "/sales", cta: "Open sales" }
         : { title: "LinkedIn brings the bigger deals", body: "LinkedIn leads cost more but close at the highest rate. Shift budget from campaigns with no leads.", href: "/marketing", cta: "Open marketing" };
 
   return (
