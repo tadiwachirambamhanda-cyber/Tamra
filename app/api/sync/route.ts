@@ -2,7 +2,6 @@ import { runSync, SOURCES, type Source } from "@/lib/tamra/sync";
 
 // A full sync is ~300 paced requests (~100/min); give the function room.
 export const maxDuration = 300;
-export const dynamic = "force-dynamic";
 
 function pick(req: Request): Source[] | undefined {
   const q = new URL(req.url).searchParams.get("source");
