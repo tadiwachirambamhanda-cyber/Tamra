@@ -16,7 +16,7 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const { data, error } = await supabase
     .from("profiles")
     .select("role, is_cfo")
-    .eq("id", user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
   if (error || !data) return null;
   if (!(ROLES as readonly string[]).includes(data.role)) return null;

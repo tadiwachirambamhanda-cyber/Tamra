@@ -24,3 +24,9 @@ Every query takes the caller's `Profile` and must itself refuse domains the prof
 
 ## Design reference
 Acru-style: light UI, lime/green accent, rounded white cards, left sidebar, KPI strip, bar chart with tooltip, donut gauge, progress bars, activity list in a right column. Money in AED. Works at phone width.
+
+## Additions from the DATA lane
+- `mkt_campaigns.deals_won`: per-campaign count of closed-won deals, precomputed by the sync so Marketing (which cannot read the CRM) still sees win attribution.
+- `profiles` key column is `user_id` (references auth.users). Roles and `is_cfo` are written only by the service role.
+- To switch the UI from fixtures to real data: change `lib/data/queries.ts` to `export * from "./queries.supabase"` once the sync has filled the tables.
+- Env vars (never commit, never NEXT_PUBLIC_): SUPABASE_SERVICE_ROLE_KEY, TAMRA_API_KEY (full key), CRON_SECRET.

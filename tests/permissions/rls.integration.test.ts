@@ -24,14 +24,14 @@ const enabled = !!(url && key && Object.keys(creds).length);
 
 type Tab = string;
 const USERS: Array<{ email: string; allowed: Tab[]; payroll: boolean }> = [
-  { email: "ceo@tamra.test", allowed: ["crm_deals", "erp_orders", "fin_invoices", "mkt_campaigns"], payroll: true },
+  { email: "ceo@tamra.test", allowed: ["crm_deals", "erp_sales_orders", "fin_invoices", "mkt_campaigns"], payroll: true },
   { email: "cfo@tamra.test", allowed: ["fin_invoices"], payroll: true },
   { email: "finance@tamra.test", allowed: ["fin_invoices"], payroll: false },
   { email: "sales@tamra.test", allowed: ["crm_deals"], payroll: false },
   { email: "marketing@tamra.test", allowed: ["mkt_campaigns"], payroll: false },
-  { email: "operations@tamra.test", allowed: ["erp_orders"], payroll: false },
+  { email: "operations@tamra.test", allowed: ["erp_sales_orders"], payroll: false },
 ];
-const ALL_TABLES = ["crm_deals", "erp_orders", "fin_invoices", "mkt_campaigns"];
+const ALL_TABLES = ["crm_deals", "erp_sales_orders", "fin_invoices", "mkt_campaigns"];
 
 describe.skipIf(!enabled)("RLS per demo user", () => {
   for (const u of USERS) {

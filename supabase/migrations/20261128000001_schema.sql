@@ -58,7 +58,7 @@ create table public.fin_pnl_monthly (
   gross_profit numeric(14,2), salaries numeric(14,2), rent numeric(14,2), marketing numeric(14,2),
   other_operating_expenses numeric(14,2), net_profit numeric(14,2), raw jsonb not null
 );
--- Payroll: CFO only (RLS). Individual salaries live here and nowhere else.
+-- Payroll: CEO and CFO only (RLS; see migration 3). Individual salaries live here and nowhere else.
 create table public.fin_employees (
   id text primary key, first_name text, last_name text, department text, job_title text, start_date date,
   monthly_salary_aed numeric(14,2), allowances jsonb, status text, raw jsonb not null

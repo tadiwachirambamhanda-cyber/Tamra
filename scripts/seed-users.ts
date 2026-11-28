@@ -3,7 +3,7 @@
  *
  *   SUPABASE_SERVICE_ROLE_KEY=... NEXT_PUBLIC_SUPABASE_URL=... npx tsx scripts/seed-users.ts
  *
- * Needs the `profiles` table (id uuid = auth.users.id, role text, is_cfo bool) from the DATA lane.
+ * Needs the `profiles` table (user_id uuid = auth.users.id, role text, is_cfo bool) from the DATA lane.
  * Random passwords are written ONLY to scripts/.demo-credentials.local (git-ignored). Never printed.
  */
 import { randomBytes } from "node:crypto";
@@ -32,7 +32,7 @@ async function main() {
     if (error) throw new Error(`${u.email}: ${error.message}`);
     const { error: pe } = await admin
       .from("profiles")
-      .upsert({ id: data.user.id, role: u.role, is_cfo: u.is_cfo });
+      .upsert({ user_id: data.user.id, role: u.role, is_cfo: u.is_cfo });
     if (pe) throw new Error(`profile ${u.email}: ${pe.message}`);
     lines.push(`${u.email} ${password}`);
   }
