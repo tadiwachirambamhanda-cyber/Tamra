@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { AppShell } from "@/components/AppShell";
 import { Skeleton } from "@/components/SectionCard";
 import { LogoutButton } from "@/lib/supabase/logout-button";
@@ -24,6 +25,8 @@ export default function DashLayout({ children }: { children: ReactNode }) {
 }
 
 async function Shell({ children }: { children: ReactNode }) {
+  // Auth and database reads are per-request; opt out of prerendering before any Date.now() in the session code.
+  await connection();
   const profile = await getViewer();
   const k = await kpis(profile);
   const get = (key: string) => k.find((x) => x.key === key);

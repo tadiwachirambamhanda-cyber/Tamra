@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { ROLES, type Profile, type Role } from "@/lib/permissions";
 
@@ -13,6 +14,9 @@ import { ROLES, type Profile, type Role } from "@/lib/permissions";
  * The fallback is ignored when NODE_ENV=production, so production always requires a real session.
  */
 export const getViewer = cache(async (): Promise<Profile> => {
+  // Session and database reads are per request; opt out of prerendering first so the
+  // session library's Date.now() is never evaluated during prerender.
+  await connection();
   const real = await getCurrentProfile();
   if (real) return real;
   const dev = devProfile();

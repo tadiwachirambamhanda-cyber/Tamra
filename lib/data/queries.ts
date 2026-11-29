@@ -1,7 +1,7 @@
 import type { Profile } from "@/lib/permissions";
 import type * as T from "./types";
-// Swap this single import to the Supabase implementation when the DATA lane lands it.
-export * from "./fixtures";
+// Live data: Supabase implementation (RLS applies). fixtures.ts remains for design previews.
+export * from "./queries.supabase";
 export type { T };
 export type { Profile };
 

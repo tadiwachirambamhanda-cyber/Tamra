@@ -109,7 +109,13 @@ function worsened(k: Kpi): string {
     case "deals_won": return `deals won are down ${d}% on last month`;
     case "on_time_delivery": return `on-time delivery has slipped ${d}%`;
     case "inventory_value": return `inventory value is down ${d}%`;
-    default: return `${k.label.toLowerCase()} is ${(k.deltaPct ?? 0) > 0 ? "up" : "down"} ${d}%`;
+    case "cash_in_mtd": return `cash collected so far this month is down ${d}% on last month`;
+    case "revenue_mtd": return `revenue so far this month is down ${d}% on last month`;
+    default: {
+      // Labels look like "Leads, Nov to date": keep the part before the comma, never the month abbreviation.
+      const name = k.label.split(",")[0].toLowerCase();
+      return `${name} this month is ${(k.deltaPct ?? 0) > 0 ? "up" : "down"} ${d}% on last month`;
+    }
   }
 }
 
