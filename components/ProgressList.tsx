@@ -24,7 +24,7 @@ export function BulletBar({
   height?: number;
   className?: string;
 }) {
-  const end = max ?? Math.max(value, goal ?? 0) * 1.1 || 1;
+  const end = max ?? (Math.max(value, goal ?? 0) * 1.1 || 1);
   const v = Math.max(0, Math.min(100, (value / end) * 100));
   const g = goal !== undefined ? Math.max(0, Math.min(100, (goal / end) * 100)) : null;
   const fills = { ink: "bg-ink", accent: "bg-accent", prior: "bg-prior" };

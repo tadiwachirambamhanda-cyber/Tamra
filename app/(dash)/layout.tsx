@@ -6,10 +6,11 @@ import { LogoutButton } from "@/lib/supabase/logout-button";
 import { kpis } from "@/lib/data/queries";
 import { aed } from "@/components/format";
 import { getViewer } from "./_lib/viewer";
+import { dateline, today } from "./_lib/lede";
 
 export const metadata: Metadata = {
-  title: { default: "Tamra · Dashboard", template: "%s · Tamra" },
-  description: "Tamra management dashboard",
+  title: { default: "Tamra Briefing", template: "%s | Tamra Briefing" },
+  description: "The Tamra executive briefing",
 };
 
 // Guard logic (who may open which page) is owned by the ACCESS lane: see lib/auth.ts.
@@ -40,9 +41,8 @@ async function Shell({ children }: { children: ReactNode }) {
     <AppShell
       profile={profile}
       notifications={notes}
-      signOut={
-        <LogoutButton className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-2.5 text-[14px] font-medium text-white hover:bg-ink-2" />
-      }
+      dateline={dateline(today())}
+      signOut={<LogoutButton className="link text-secondary" />}
     >
       {children}
     </AppShell>
@@ -52,13 +52,14 @@ async function Shell({ children }: { children: ReactNode }) {
 function ShellFallback() {
   return (
     <div className="flex min-h-dvh w-full" aria-busy="true">
-      <div className="hidden w-[252px] shrink-0 border-r border-line bg-surface lg:block" />
-      <div className="flex-1 p-4 lg:p-6">
-        <Skeleton className="h-11 max-w-[420px] rounded-2xl" />
-        <div className="mt-6 grid gap-5">
-          <Skeleton className="h-[118px]" />
-          <Skeleton className="h-[380px]" />
-        </div>
+      <div className="hidden w-[232px] shrink-0 border-r border-line bg-surface lg:block" />
+      <div className="mx-auto w-full max-w-[1336px] flex-1 px-4 md:px-8 xl:px-12">
+        <div className="h-16 lg:h-[72px]" />
+        <div className="border-b-2 border-rule" />
+        <Skeleton className="mt-7 h-10 max-w-[620px]" />
+        <Skeleton className="mt-3 h-10 max-w-[480px]" />
+        <Skeleton className="mt-8 h-[150px]" />
+        <Skeleton className="mt-6 h-[460px]" />
       </div>
     </div>
   );

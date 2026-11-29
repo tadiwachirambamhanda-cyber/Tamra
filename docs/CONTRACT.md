@@ -23,7 +23,7 @@ UI imports ONLY from `@/lib/data/queries` (async functions, typed in `lib/data/t
 Every query takes the caller's `Profile` and must itself refuse domains the profile cannot read (defence in depth; RLS is the real wall).
 
 ## Design reference
-Acru-style: light UI, lime/green accent, rounded white cards, left sidebar, KPI strip, bar chart with tooltip, donut gauge, progress bars, activity list in a right column. Money in AED. Works at phone width.
+See docs/DESIGN-V2.md (approved): the executive briefing. Cool grey canvas, one cobalt accent (#2337D1 light, #8E9CFF dark), Source Serif 4 for headings and all figures, Schibsted Grotesk for UI text, light and dark themes remembered in a `theme` cookie, a templated one-sentence lede per page, a ruled KPI ledger, bullet bars instead of gauges. Money in AED. Works at phone width.
 
 ## Additions from the DATA lane
 - `mkt_campaigns.deals_won`: per-campaign count of closed-won deals, precomputed by the sync so Marketing (which cannot read the CRM) still sees win attribution.

@@ -1,6 +1,6 @@
 # Tamra design v2: the executive briefing
 
-Status: Phase 1 proposal, not yet built. It replaces the "Design reference: Acru-style" line in CONTRACT.md once the architect agrees.
+Status: approved and built (Phase 2). CONTRACT.md "Design reference" now points here.
 Pattern: **Dashboard / Overview** (vectorlab page-patterns #4) for the CEO home and all four role pages. It is a glance with one drill per section, not an analytics explorer.
 Mood boards: `scratchpad/design-v2/moodboard-{light,dark}-1440.png`. These are outside the repo; the paths are listed in the Phase 1 report.
 

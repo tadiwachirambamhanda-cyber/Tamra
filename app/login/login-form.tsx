@@ -5,21 +5,21 @@ import { login } from "./actions";
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   const field =
-    "w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#84cc16] focus:ring-2 focus:ring-[#84cc16]/30";
+    "block h-11 w-full rounded-[6px] border border-line bg-surface px-3 text-body font-normal text-ink outline-none transition-colors duration-[120ms] hover:border-axis focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   return (
     <form action={action} className="space-y-4">
-      <label className="block text-sm font-medium">
+      <label className="block text-secondary font-medium text-ink-2">
         Email
-        <input name="email" type="email" autoComplete="email" required className={field + " mt-1"} />
+        <input name="email" type="email" autoComplete="email" required className={field + " mt-1.5"} />
       </label>
-      <label className="block text-sm font-medium">
+      <label className="block text-secondary font-medium text-ink-2">
         Password
-        <input name="password" type="password" autoComplete="current-password" required className={field + " mt-1"} />
+        <input name="password" type="password" autoComplete="current-password" required className={field + " mt-1.5"} />
       </label>
-      {state?.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p role="alert" className="text-secondary font-medium text-bad">{state.error}</p>}
       <button
         disabled={pending}
-        className="w-full rounded-xl bg-[#84cc16] px-4 py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-[#76b813] disabled:opacity-60"
+        className="h-11 w-full rounded-[6px] bg-accent px-4 text-body font-medium text-on-accent transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-60"
       >
         {pending ? "Signing in..." : "Sign in"}
       </button>

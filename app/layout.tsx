@@ -6,7 +6,7 @@ import "./globals.css";
 const serif = Source_Serif_4({
   variable: "--font-source-serif",
   subsets: ["latin"],
-  weight: ["400", "600"],
+  // Variable weight (only 400 and 600 are used) plus the optical-size axis.
   axes: ["opsz"],
 });
 

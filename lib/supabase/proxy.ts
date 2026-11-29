@@ -24,7 +24,7 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const { pathname } = request.nextUrl;
 
-  if (!user && pathname !== "/login") {
+  if (!user && pathname !== "/login" && !devPreviewBypass()) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -37,4 +37,13 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   return response;
+}
+
+/**
+ * Dev-only screenshot preview: skips the login redirect ONLY when NODE_ENV is not "production"
+ * AND DEV_ROLE is set. Inert in production builds. Pages still resolve the viewer through
+ * getViewer(), which applies the same two conditions.
+ */
+export function devPreviewBypass(env: { NODE_ENV?: string; DEV_ROLE?: string } = process.env): boolean {
+  return env.NODE_ENV !== "production" && !!env.DEV_ROLE?.trim();
 }

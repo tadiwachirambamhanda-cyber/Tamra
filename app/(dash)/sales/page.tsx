@@ -6,24 +6,22 @@ import { kpis, pipelineByStage, recentActivity, targetProgress } from "@/lib/dat
 import { BarChartCard } from "@/components/BarChartCard";
 import { BreakdownCard } from "@/components/BreakdownCard";
 import { ProgressList } from "@/components/ProgressList";
-import { GaugeCard } from "@/components/GaugeCard";
 import { ActivityList } from "@/components/ActivityList";
 import { KpiStrip, PageHeader, PageSkeleton } from "@/components/PageParts";
 import { TargetAttainmentCard } from "@/components/TamraCards";
-import { aed, compact } from "@/components/format";
+import { Aed } from "@/components/KpiCard";
+import { compact } from "@/components/format";
 import { getViewer } from "../_lib/viewer";
 import { pick, revenueSeries } from "../_lib/data";
+import { dubaiDay, quarter, quotaStandfirst, salesLede, today } from "../_lib/lede";
 
 export const metadata: Metadata = { title: "Sales" };
 
 export default function SalesPage() {
   return (
-    <>
-      <PageHeader title="Sales" subtitle="Pipeline, revenue and quota for the whole sales team" />
-      <Suspense fallback={<PageSkeleton />}>
-        <Sales />
-      </Suspense>
-    </>
+    <Suspense fallback={<PageSkeleton />}>
+      <Sales />
+    </Suspense>
   );
 }
 
@@ -39,44 +37,53 @@ async function Sales() {
     tgt ? targetProgress(p) : null,
     recentActivity(p, 8),
   ]);
-  const winRate = k.find((x) => x.key === "win_rate");
+  const t = dubaiDay(today());
+  const q = quarter(t);
+  const lede = salesLede(quota, k, t);
   const open = stages.filter((s) => s.stage !== "Closed won");
   const openValue = open.reduce((s, x) => s + x.amount, 0);
+  const openCount = open.reduce((s, x) => s + x.count, 0);
+  const deals = activity.filter((a) => a.kind === "deal");
+  const largest = [...open].sort((a, b) => b.amount - a.amount)[0];
+  const standfirst =
+    quotaStandfirst(quota, t) ??
+    (largest ? `${largest.stage} is the largest open stage, at ${compact(largest.amount)} AED across ${largest.count} deals.` : undefined);
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="@container grid min-w-0 content-start gap-5">
-        <KpiStrip kpis={pick(k, ["revenue_mtd", "pipeline_value", "deals_won", "target_attainment"])} />
-        <BarChartCard title={tgt ? "Revenue vs target" : "Revenue"} series={series} defaultRange="12m" />
-        {quota && <TargetAttainmentCard rows={quota} />}
-        <div className="grid gap-5 @2xl:grid-cols-2">
-          <BreakdownCard
-            title="Pipeline by stage"
-            subtitle={`${open.reduce((s, x) => s + x.count, 0)} open deals`}
-            headline={<p className="tabular text-[30px] font-medium leading-none tracking-[-0.03em]"><span className="mr-1 align-[0.4em] text-[0.42em] text-muted">AED</span>{compact(openValue)}</p>}
-            items={stages.map((s) => ({ label: `${s.stage} (${s.count})`, value: s.amount, display: aed(s.amount, { compact: true }) }))}
+    <>
+      <PageHeader eyebrow="Sales" title={lede.title} standfirst={standfirst} />
+      <KpiStrip kpis={pick(k, ["revenue_mtd", "pipeline_value", "deals_won", "win_rate"])} leadKey={lede.leadKey} />
+
+      <div className="mt-6 grid items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid min-w-0 gap-4 sm:gap-6">
+          <BarChartCard
+            title={tgt ? "Revenue against target" : "Revenue"}
+            series={series}
+            defaultRange="12m"
+            currentMonth={t.monthShort}
+            events={{ "12m": [{ label: "Mar", text: "Ramadan" }] }}
           />
           {quota && (
             <ProgressList
-              title="Quota tracker"
-              subtitle="Q4 2026 by account manager"
-              items={quota.map((q) => ({ id: q.ownerId, name: q.name, value: q.achieved, target: q.target }))}
+              title="Quota by account manager"
+              subtitle={`${q.name}, ranked by attainment. The tick marks each target.`}
+              items={quota.map((r) => ({ id: r.ownerId, name: r.name, value: r.achieved, target: r.target }))}
             />
           )}
         </div>
-      </div>
-      <aside aria-label="Win rate and activity" className="grid min-w-0 content-start gap-5">
-        {winRate && (
-          <GaugeCard
-            title="Win rate"
-            subtitle="Closed deals, last 90 days"
-            value={winRate.value}
-            caption="of decided deals won"
-            footnote={`${winRate.deltaPct && winRate.deltaPct > 0 ? "Up" : "Down"} ${Math.abs(winRate.deltaPct ?? 0).toFixed(1)}% on the previous 90 days.`}
+        <div className="grid min-w-0 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-1">
+          <BreakdownCard
+            title="Pipeline by stage"
+            subtitle={`${openCount} open deals, earliest stage first`}
+            headline={<p className="num text-fig-sm"><Aed />{compact(openValue)}</p>}
+            colour="ramp"
+            valueHeader="Value (AED)"
+            items={open.map((s) => ({ label: s.stage, note: `${s.count} deals`, value: s.amount, display: compact(s.amount) }))}
           />
-        )}
-        <ActivityList title="Deal activity" items={activity} />
-      </aside>
-    </div>
+          {quota && <TargetAttainmentCard rows={quota} period={q.name} />}
+          <ActivityList title="Latest deals" items={deals.length ? deals : activity} empty="No deal activity yet." />
+        </div>
+      </div>
+    </>
   );
 }
