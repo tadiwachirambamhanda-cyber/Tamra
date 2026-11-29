@@ -27,7 +27,7 @@ async function Marketing() {
   const p = await getViewer();
   if (!canAccess(p, "marketing")) notFound();
   const [k, rows] = await Promise.all([kpis(p), campaigns(p)]);
-  const t = dubaiDay(today());
+  const t = dubaiDay(await today());
   const lede = marketingLede(rows, channelLabel, k, t);
 
   const byChannel = CHANNELS.map((c) => {

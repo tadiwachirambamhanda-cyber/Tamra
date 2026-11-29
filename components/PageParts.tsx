@@ -22,7 +22,7 @@ export function PageHeader({
     <header className="grid gap-x-12 gap-y-4 pb-7 pt-6 sm:pb-8 sm:pt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:items-end">
       <div className="min-w-0">
         {eyebrow && <p className="mb-2 text-secondary font-medium text-accent">{eyebrow}</p>}
-        <h1 className="max-w-[22ch] text-balance font-serif text-[28px] font-normal leading-[1.18] tracking-[-0.01em] sm:text-lede">
+        <h1 className="max-w-[26ch] text-balance font-serif text-[28px] font-normal leading-[1.18] tracking-[-0.01em] sm:text-lede">
           {title}
         </h1>
       </div>

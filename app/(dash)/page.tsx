@@ -48,7 +48,7 @@ async function Home() {
     recentActivity(p, 8),
     pay ? payroll(p) : null,
   ]);
-  const t = dubaiDay(today());
+  const t = dubaiDay(await today());
 
   const lede = homeLede(k, series?.["12m"], t);
   const deadCampaigns = camp?.filter((c) => c.leads === 0 && c.spend > 0).length ?? 0;

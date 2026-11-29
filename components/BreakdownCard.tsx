@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SectionCard } from "./SectionCard";
-import { ChartFrame, tableCls } from "./ChartFrame";
+import { ChartFrame } from "./ChartFrame";
+import { tableCls } from "./table";
 
 export interface BreakdownItem {
   label: string;

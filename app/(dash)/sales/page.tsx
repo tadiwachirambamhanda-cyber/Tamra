@@ -10,7 +10,7 @@ import { ActivityList } from "@/components/ActivityList";
 import { KpiStrip, PageHeader, PageSkeleton } from "@/components/PageParts";
 import { TargetAttainmentCard } from "@/components/TamraCards";
 import { Aed } from "@/components/KpiCard";
-import { compact } from "@/components/format";
+import { aed, compact } from "@/components/format";
 import { getViewer } from "../_lib/viewer";
 import { pick, revenueSeries } from "../_lib/data";
 import { dubaiDay, quarter, quotaStandfirst, salesLede, today } from "../_lib/lede";
@@ -37,7 +37,7 @@ async function Sales() {
     tgt ? targetProgress(p) : null,
     recentActivity(p, 8),
   ]);
-  const t = dubaiDay(today());
+  const t = dubaiDay(await today());
   const q = quarter(t);
   const lede = salesLede(quota, k, t);
   const open = stages.filter((s) => s.stage !== "Closed won");
@@ -45,9 +45,9 @@ async function Sales() {
   const openCount = open.reduce((s, x) => s + x.count, 0);
   const deals = activity.filter((a) => a.kind === "deal");
   const largest = [...open].sort((a, b) => b.amount - a.amount)[0];
-  const standfirst =
-    quotaStandfirst(quota, t) ??
-    (largest ? `${largest.stage} is the largest open stage, at ${compact(largest.amount)} AED across ${largest.count} deals.` : undefined);
+  const standfirst = largest
+    ? `The open pipeline holds ${aed(openValue, { compact: true })} across ${openCount} deals. ${largest.stage} is the largest stage, at ${aed(largest.amount, { compact: true })}.`
+    : quotaStandfirst(quota, t);
 
   return (
     <>

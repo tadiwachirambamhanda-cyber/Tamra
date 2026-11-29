@@ -41,7 +41,7 @@ async function Shell({ children }: { children: ReactNode }) {
     <AppShell
       profile={profile}
       notifications={notes}
-      dateline={dateline(today())}
+      dateline={dateline(await today())}
       signOut={<LogoutButton className="link text-secondary" />}
     >
       {children}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SectionCard } from "./SectionCard";
-import { tableCls } from "./ChartFrame";
+import { tableCls } from "./table";
 import { aed, compact } from "./format";
 
 /**

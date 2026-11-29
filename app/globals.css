@@ -158,11 +158,20 @@ body {
 }
 
 /* Every figure: serif, tabular lining digits. Never Schibsted tnum for decimals (its tabular period is full width). */
+@layer components {
 .num {
   font-family: var(--font-source-serif), Georgia, serif;
   font-variant-numeric: tabular-nums lining-nums;
   font-optical-sizing: auto;
   font-weight: 400;
+}
+}
+
+/* Table headers align like their column, not centred. In the base layer so utilities override. */
+@layer base {
+  th {
+    text-align: start;
+  }
 }
 
 /* Visible, consistent keyboard focus everywhere. */
@@ -177,6 +186,7 @@ dialog::backdrop {
 }
 
 /* Text link: underlined, no arrow. */
+@layer components {
 .link {
   color: var(--accent);
   font-weight: 500;
@@ -187,6 +197,7 @@ dialog::backdrop {
 }
 .link:hover {
   text-decoration-thickness: 2px;
+}
 }
 
 /* The single orchestrated moment: bars rise from the baseline on first paint. */

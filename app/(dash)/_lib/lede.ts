@@ -1,14 +1,16 @@
 // Fixed sentence templates for each page's opening finding (DESIGN-V2, approved decision 4).
 // Every figure comes from data the page already loaded. Nothing is invented: when the inputs are
 // missing or zero, a template falls back to a plainer sentence or returns null.
+import { connection } from "next/server";
 import type { Kpi, OverdueInvoice, SeriesPoint, StockAlert, TargetProgress, CampaignRow } from "@/lib/data/types";
 import { LOWER_IS_BETTER } from "@/components/KpiCard";
 import { aed, num } from "@/components/format";
 
 const TZ = "Asia/Dubai";
 
-/** Now. Call only after request data has been read (the pages await getViewer first). */
-export function today(): Date {
+/** Now, at request time. connection() tells Cache Components this value must not be prerendered. */
+export async function today(): Promise<Date> {
+  await connection();
   return new Date();
 }
 
@@ -102,7 +104,7 @@ function worsened(k: Kpi): string {
   switch (k.key) {
     case "overdue_amount": return `overdue cash has grown ${d}%`;
     case "receivables": return `receivables have grown ${d}%`;
-    case "stock_alerts": return `the number of SKUs below reorder level has risen ${d}%`;
+    case "stock_alerts": return `SKUs below reorder level are up ${d}%`;
     case "cost_per_lead": return `the cost per lead has risen ${d}%`;
     case "deals_won": return `deals won are down ${d}% on last month`;
     case "on_time_delivery": return `on-time delivery has slipped ${d}%`;
@@ -209,7 +211,7 @@ export function salesLede(quota: TargetProgress[] | null, all: Kpi[], t: Day): L
       return {
         title:
           `The team has reached ${Math.round((achieved / target) * 100)}% of its ${q.name} quota with ${pace}% of the quarter gone` +
-          (behind ? `, and ${words(behind)} of ${words(quota.length)} account managers ${behind === 1 ? "is" : "are"} behind pace.` : ", and every account manager is on pace."),
+          (behind ? `, and ${words(behind)} of ${words(quota.length)} account managers ${behind === 1 ? "is" : "are"} behind pace with ${plural(q.daysLeft, "day", "days")} left.` : ", and every account manager is on pace."),
       };
     }
   }
@@ -224,7 +226,7 @@ export function financeLede(all: Kpi[], t: Day): Lede {
   if (cash && overdue) {
     const dir = overdue.deltaPct === undefined || overdue.deltaPct === 0 ? "" : `, ${overdue.deltaPct > 0 ? "up" : "down"} ${Math.abs(overdue.deltaPct).toFixed(1)}% on last month`;
     return {
-      title: `${aed(cash.value, { compact: true })} of cash has come in this ${t.monthLong}, while ${aed(overdue.value, { compact: true })} of invoices are overdue${dir}.`,
+      title: `${aed(cash.value, { compact: true })} of cash has come in so far in ${t.monthLong}, while ${aed(overdue.value, { compact: true })} of invoices are overdue${dir}.`,
       leadKey: "cash_in_mtd",
     };
   }

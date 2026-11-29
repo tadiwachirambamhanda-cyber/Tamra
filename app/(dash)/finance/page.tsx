@@ -35,7 +35,7 @@ async function Finance() {
     recentActivity(p, 12),
     showPayroll ? payroll(p) : null,
   ]);
-  const t = dubaiDay(today());
+  const t = dubaiDay(await today());
   const lede = financeLede(k, t);
   const collection = k.find((x) => x.key === "collection_rate");
   const money = activity.filter((a) => a.kind === "invoice" || a.kind === "payment");

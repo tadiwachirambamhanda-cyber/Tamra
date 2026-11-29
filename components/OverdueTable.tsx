@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { OverdueInvoice } from "@/lib/data/types";
-import { tableCls } from "./ChartFrame";
+import { tableCls } from "./table";
 import { aed, date } from "./format";
 
 type Key = "customerName" | "dueDate" | "daysOverdue" | "amountDue";

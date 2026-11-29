@@ -25,7 +25,7 @@ async function Operations() {
   const p = await getViewer();
   if (!canAccess(p, "erp")) notFound();
   const [k, stock, activity] = await Promise.all([kpis(p), stockAlerts(p, 9), recentActivity(p, 8)]);
-  const t = dubaiDay(today());
+  const t = dubaiDay(await today());
   const lede = operationsLede(k, stock, t);
   const otd = k.find((x) => x.key === "on_time_delivery");
 

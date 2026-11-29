@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { Kpi, Range, SeriesPoint } from "@/lib/data/types";
 import { Aed, Delta } from "./KpiCard";
 import { aed, compact } from "./format";
-import { tableCls } from "./ChartFrame";
+import { tableCls } from "./table";
 
 const RANGES: Range[] = ["7d", "30d", "90d", "12m"];
 const RANGE_TAB: Record<Range, string> = { "7d": "7 days", "30d": "30 days", "90d": "90 days", "12m": "12 months" };
@@ -108,7 +108,7 @@ export function BarChartCard({
     (partialIdx >= 0 ? `. ${points[partialIdx].label} is in progress` : "");
 
   return (
-    <section aria-labelledby={`${id}-t`} className="min-w-0 rounded-[10px] border border-line bg-surface p-5 shadow-sheet sm:px-7 sm:pb-7 sm:pt-6">
+    <section aria-labelledby={`${id}-t`} className="@container min-w-0 rounded-[10px] border border-line bg-surface p-5 shadow-sheet sm:px-7 sm:pb-7 sm:pt-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h2 id={`${id}-t`} className="font-serif text-section font-semibold tracking-[-0.005em]">{title}</h2>
@@ -162,7 +162,7 @@ export function BarChartCard({
           </div>
         )}
         {aside?.slice(0, attainment !== null ? 1 : 2).map((k) => (
-          <div key={k.key} className="min-w-0 border-l border-line pl-6 sm:self-end sm:pl-10">
+          <div key={k.key} className="hidden min-w-0 border-l border-line pl-10 @[760px]:block @[760px]:self-end">
             <p className="num text-fig-sm">{k.unit === "aed" && <Aed />}{k.unit === "aed" ? compact(k.value) : k.unit === "pct" ? `${k.value.toFixed(1)}%` : k.value}</p>
             <p className="mt-2 text-secondary text-muted">{k.label}</p>
             {k.deltaPct !== undefined && <Delta value={k.deltaPct} className="sr-only" />}

@@ -2,7 +2,8 @@
 import type { CampaignRow, Kpi, OverdueInvoice, PayrollSummary, StockAlert, TargetProgress } from "@/lib/data/types";
 import { SectionCard, SheetLink } from "./SectionCard";
 import { BulletBar } from "./ProgressList";
-import { ChartFrame, tableCls } from "./ChartFrame";
+import { ChartFrame } from "./ChartFrame";
+import { tableCls } from "./table";
 import { Aed, Delta } from "./KpiCard";
 import { Icon } from "./Icon";
 import { aed, compact, date, num } from "./format";
@@ -257,7 +258,7 @@ export function CampaignTable({ rows }: { rows: CampaignRow[] }) {
                     {CHANNEL_LABEL[c.channel]}
                   </span>
                 </th>
-                <td className={`${tableCls.td} ${tableCls.num}`}>{compact(c.spend)}</td>
+                <td className={`${tableCls.td} ${tableCls.num}`}>{num(c.spend)}</td>
                 <td className={`${tableCls.td} ${tableCls.num}`}>{num(c.leads)}</td>
                 <td className={`${tableCls.td} hidden text-right sm:table-cell`}>
                   {c.costPerLead === null ? <span className="text-secondary font-medium text-warn"><span aria-hidden="true">⚠ </span>No leads yet</span> : <span className="num text-body">{num(c.costPerLead)}</span>}
