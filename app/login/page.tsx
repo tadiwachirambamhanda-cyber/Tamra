@@ -18,7 +18,7 @@ export default function LoginPage() {
           <p className="mb-6 mt-1 text-secondary text-muted">Use your company account.</p>
           <LoginForm />
         </div>
-        <p className="mt-6 text-meta text-muted">What you see depends on your role. Payroll is visible to the CEO and CFO only.</p>
+        <p className="mt-6 text-meta text-muted">What you see depends on your role.</p>
       </div>
     </main>
   );
