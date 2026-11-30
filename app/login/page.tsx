@@ -1,26 +1,49 @@
-import { Logo } from "@/components/Logo";
+import { LogoMark } from "@/components/Logo";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in | Tamra" };
 
+function Brand({ size }: { size: number }) {
+  return (
+    <span className="inline-flex items-center gap-2.5 text-white">
+      <LogoMark size={size} className="text-white" />
+      <span className="font-serif text-[26px] font-semibold leading-none tracking-[-0.01em]">Tamra</span>
+    </span>
+  );
+}
+
 export default function LoginPage() {
   return (
-    <main className="flex min-h-dvh flex-col bg-canvas px-4 py-10 sm:px-8">
-      <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center">
-        <div className="border-b-2 border-rule pb-4">
-          <Logo size="lg" />
-          <p className="mt-2 text-secondary text-muted">Executive briefing</p>
+    <main className="grid min-h-dvh bg-surface lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+      {/* Brand panel: full height beside the form on desktop, a compact band above it on phones. */}
+      <aside className="login-brand relative isolate overflow-hidden px-6 pb-10 pt-8 sm:px-10 lg:flex lg:flex-col lg:justify-between lg:px-16 lg:py-14">
+        <LogoMark
+          size={560}
+          className="pointer-events-none absolute -bottom-24 -right-28 -z-10 hidden text-white opacity-[0.07] lg:block"
+        />
+        <div className="login-rise">
+          <Brand size={30} />
         </div>
-        <h1 className="mt-8 font-serif text-[32px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
-          Every department, one page, each morning.
-        </h1>
-        <div className="mt-8 rounded-[10px] border border-line bg-surface p-6 shadow-sheet sm:p-7">
-          <h2 className="font-serif text-section font-semibold">Sign in</h2>
-          <p className="mb-6 mt-1 text-secondary text-muted">Use your company account.</p>
+        <div className="login-rise mt-10 lg:mt-0" style={{ animationDelay: "60ms" }}>
+          <h1 className="max-w-[16ch] font-serif text-[34px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[40px] lg:text-[56px]">
+            Every department, one page, each morning.
+          </h1>
+          <p className="login-brand-muted mt-5 hidden max-w-[44ch] text-[17px] leading-[1.55] lg:block">
+            Revenue, receivables, pipeline, stock and campaigns, read the way a good report reads.
+          </p>
+        </div>
+        <p className="login-brand-muted hidden border-t border-white/15 pt-5 text-secondary lg:block">
+          Tamra Trading LLC, Dubai
+        </p>
+      </aside>
+
+      <section className="flex items-center justify-center px-6 py-12 sm:px-10 lg:py-16">
+        <div className="login-rise w-full max-w-[380px]" style={{ animationDelay: "120ms" }}>
+          <h2 className="font-serif text-[34px] font-normal leading-[1.1] tracking-[-0.015em]">Welcome back</h2>
+          <p className="mb-9 mt-2.5 text-body text-muted">Sign in to open your briefing.</p>
           <LoginForm />
         </div>
-        <p className="mt-6 text-meta text-muted">What you see depends on your role.</p>
-      </div>
+      </section>
     </main>
   );
 }
