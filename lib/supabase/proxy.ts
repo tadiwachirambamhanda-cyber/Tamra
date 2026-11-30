@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { canOpen, PAGES, ROLES, type Profile } from "@/lib/permissions";
 
 /** Refreshes the session cookie and gates everything except /login to signed-in users. */
 export async function updateSession(request: NextRequest) {
@@ -36,7 +37,25 @@ export async function updateSession(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
+  // A signed-in person opening a department page their role may not read gets a real HTTP 404
+  // here, before the page starts streaming (notFound() inside a streamed page would be a 200).
+  // The role comes only from the profiles row, under RLS. Pages and RLS still enforce this too.
+  if (user && isRestrictedPath(pathname)) {
+    const { data } = await supabase.from("profiles").select("role, is_cfo").eq("user_id", user.id).maybeSingle();
+    const profile: Profile | null =
+      data && (ROLES as readonly string[]).includes(data.role)
+        ? { role: data.role as Profile["role"], isCfo: data.is_cfo === true }
+        : null;
+    if (!profile || !canOpen(profile, pathname)) {
+      return NextResponse.rewrite(new URL("/not-found-404", request.url), { status: 404 });
+    }
+  }
   return response;
+}
+
+/** True for department pages (anything under a non-home entry of PAGES). */
+export function isRestrictedPath(pathname: string): boolean {
+  return PAGES.some((p) => p.href !== "/" && (pathname === p.href || pathname.startsWith(p.href + "/")));
 }
 
 /**
