@@ -91,6 +91,10 @@ export interface ChatMessage {
   tools?: { name: string; label: string }[];
   status?: TurnStatus;
   error?: string;
+  /** The error offers a "Sign in again" link (401). */
+  signIn?: boolean;
+  /** The error offers "Try again" (429, cut-off or failed stream). */
+  retry?: boolean;
 }
 
 /**

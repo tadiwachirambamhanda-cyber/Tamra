@@ -25,6 +25,10 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const { pathname } = request.nextUrl;
 
+  if (!user && pathname.startsWith("/api/") && !devPreviewBypass()) {
+    // API callers (the chat) need a machine-readable 401, not a redirect to the login page.
+    return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
   if (!user && pathname !== "/login" && !devPreviewBypass()) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

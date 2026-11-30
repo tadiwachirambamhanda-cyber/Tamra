@@ -38,9 +38,11 @@ function scopeLine(p: Profile) {
   return SCOPE[p.role];
 }
 
-/** "Dashboard" in lib/permissions.ts is shown as "Briefing". */
+/** "Dashboard" in lib/permissions.ts is shown as "Briefing", and "Ask" as "Ask Tamra". */
 export function navLabel(p: Page) {
-  return p.href === "/" ? "Briefing" : p.label;
+  if (p.href === "/") return "Briefing";
+  if (p.href === "/ask") return "Ask Tamra";
+  return p.label;
 }
 
 function isActive(pathname: string, href: string) {

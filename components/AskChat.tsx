@@ -73,7 +73,7 @@ export function AskChat({ suggestions, intro }: { suggestions: string[]; intro?:
       let text = "";
       const fail = (error: string) => {
         finished = true;
-        patch(reply.id, (m) => ({ ...m, status: "error", error }));
+        patch(reply.id, (m) => ({ ...m, status: "error", error, retry: true }));
         setAnnounce(error);
       };
       try {
@@ -93,7 +93,7 @@ export function AskChat({ suggestions, intro }: { suggestions: string[]; intro?:
           }
           const e = errorForStatus(res.status, serverMessage);
           finished = true;
-          patch(reply.id, (m) => ({ ...m, status: "error", error: e.message, signIn: e.signIn, retry: e.retry }) as ChatMessage);
+          patch(reply.id, (m) => ({ ...m, status: "error", error: e.message, signIn: e.signIn, retry: e.retry }));
           setAnnounce(e.message);
           return;
         }
@@ -119,16 +119,19 @@ export function AskChat({ suggestions, intro }: { suggestions: string[]; intro?:
             }
           }
         };
+        // Stop must end the read even if the body stream does not error on abort.
+        ctrl.signal.addEventListener("abort", () => void reader.cancel().catch(() => {}), { once: true });
         while (!finished) {
           const { value, done } = await reader.read();
           if (done) break;
           follow.current = nearBottom();
           apply(parser.push(decoder.decode(value, { stream: true })));
         }
+        if (!finished && ctrl.signal.aborted) throw new DOMException("Stopped", "AbortError");
         if (!finished) apply([...parser.push(decoder.decode()), ...parser.flush()]);
         if (finished) await reader.cancel().catch(() => {});
         else fail(text.trim() ? "The answer was cut off before it finished. Try asking again." : "Tamra did not send an answer. Try asking again.");
-      } catch (err) {
+      } catch {
         if (ctrl.signal.aborted) {
           finished = true;
           patch(reply.id, (m) => ({ ...m, status: "stopped" }));
@@ -136,7 +139,6 @@ export function AskChat({ suggestions, intro }: { suggestions: string[]; intro?:
         } else {
           fail("Could not reach Tamra. Check your connection and try again.");
         }
-        void err;
       } finally {
         if (abortRef.current === ctrl) abortRef.current = null;
         setStreaming(false);
@@ -242,7 +244,7 @@ export function AskChat({ suggestions, intro }: { suggestions: string[]; intro?:
             value={draft}
             maxLength={MAX_CHARS}
             aria-describedby={`${id}-hint ${id}-count`}
-            placeholder="For example, which invoices are most overdue?"
+            placeholder="Ask about your figures"
             onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHARS))}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -287,7 +289,7 @@ function Question({ m }: { m: ChatMessage }) {
   );
 }
 
-function Answer({ m, onRetry }: { m: ChatMessage & { signIn?: boolean; retry?: boolean }; onRetry: () => void }) {
+function Answer({ m, onRetry }: { m: ChatMessage; onRetry: () => void }) {
   const live = m.status === "streaming";
   return (
     <li className="border-b border-line pb-6 pt-4">

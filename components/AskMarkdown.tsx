@@ -79,7 +79,7 @@ export function parseInline(src: string): Inline[] {
     }
     // Links: keep the label, drop the URL.
     if (ch === "[") {
-      const m = /^\[([^\]]+)\]\([^)]*\)/.exec(src.slice(i));
+      const m = /^\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/.exec(src.slice(i));
       if (m) {
         text += m[1];
         i += m[0].length;
@@ -230,7 +230,7 @@ export function Markdown({ text }: { text: string }) {
         case "ol":
           return createElement(
             "ol",
-            { key: k, start: b.start, className: "list-decimal space-y-1 pl-6 marker:text-muted" },
+            { key: k, start: b.start, className: "list-decimal space-y-1 pl-6 marker:font-serif marker:text-muted" },
             b.items.map((it, j) => createElement("li", { key: j }, renderInline(it))),
           );
         case "pre":

@@ -229,6 +229,14 @@ dialog::backdrop {
   color: var(--canvas);
 }
 
+/* Ask Tamra: a quiet caret while an answer streams. Steady under reduced motion. */
+@keyframes caret {
+  50% { opacity: 0.2; }
+}
+.ask-caret {
+  animation: caret 1.1s steps(2, jump-none) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -239,7 +247,8 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
   .bar-rise,
-  .tip-in {
+  .tip-in,
+  .ask-caret {
     animation: none !important;
   }
 }
