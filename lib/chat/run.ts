@@ -5,7 +5,7 @@ import { systemPrompt } from "./prompt";
 import { resolveTool, toolsFor, toResultText } from "./tools";
 import type { ChatMessage } from "./validate";
 
-export const MODEL = "claude-opus-5-5";
+export const MODEL = "claude-sonnet-5-5";
 const MAX_STEPS = 6; // model turns per question (each tool round is one more turn)
 const MAX_TOKENS = 4_096;
 

@@ -41,4 +41,4 @@ See docs/DESIGN-V2.md (approved): the executive briefing. Cool grey canvas, one 
   - `{"type":"done"}`: finished
 - Failure before streaming: non-200 JSON `{ "error": string }` (401 signed out, 400 bad input, 429 too many requests, 503 not configured).
 - The model only ever receives data the caller's role may read. Tools are filtered by `canAccess` on the server; the role comes from the profiles row, never the request. Answers are text with light markdown (bold, lists, simple tables).
-- Env: `ANTHROPIC_API_KEY` (server only). Model `claude-opus-5-5`.
+- Env: `ANTHROPIC_API_KEY` (server only). Model `claude-sonnet-5-5`.
