@@ -56,12 +56,12 @@ describe("role specifics", () => {
 });
 
 const PAGE_EXPECT: Array<[string, Profile, string[]]> = [
-  ["ceo", ceo, ["/", "/sales", "/finance", "/marketing", "/operations"]],
-  ["cfo", cfo, ["/", "/finance"]],
-  ["finance non-cfo", fin, ["/", "/finance"]],
-  ["sales", sales, ["/", "/sales"]],
-  ["marketing", mkt, ["/", "/marketing"]],
-  ["operations", ops, ["/", "/operations"]],
+  ["ceo", ceo, ["/", "/sales", "/finance", "/marketing", "/operations", "/ask"]],
+  ["cfo", cfo, ["/", "/finance", "/ask"]],
+  ["finance non-cfo", fin, ["/", "/finance", "/ask"]],
+  ["sales", sales, ["/", "/sales", "/ask"]],
+  ["marketing", mkt, ["/", "/marketing", "/ask"]],
+  ["operations", ops, ["/", "/operations", "/ask"]],
 ];
 
 describe("canOpen: every page", () => {
@@ -76,6 +76,9 @@ describe("canOpen: every page", () => {
       expect(pagesFor(profile).map((p) => p.href).sort()).toEqual([...open].sort());
     });
   }
+  it("the chat page is open to every role", () => {
+    for (const p of [ceo, cfo, fin, sales, mkt, ops]) expect(canOpen(p, "/ask")).toBe(true);
+  });
   it("covers sub-paths and rejects unknown paths", () => {
     expect(canOpen(sales, "/sales/deals/1")).toBe(true);
     expect(canOpen(mkt, "/sales/deals/1")).toBe(false);

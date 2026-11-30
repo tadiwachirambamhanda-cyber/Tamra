@@ -30,3 +30,15 @@ See docs/DESIGN-V2.md (approved): the executive briefing. Cool grey canvas, one 
 - `profiles` key column is `user_id` (references auth.users). Roles and `is_cfo` are written only by the service role.
 - To switch the UI from fixtures to real data: change `lib/data/queries.ts` to `export * from "./queries.supabase"` once the sync has filled the tables.
 - Env vars (never commit, never NEXT_PUBLIC_): SUPABASE_SERVICE_ROLE_KEY, TAMRA_API_KEY (full key), CRON_SECRET.
+
+## Ask Tamra (AI chat)
+- Page `/ask` (every signed-in role). Backend `POST /api/chat` (owner: architect, `app/api/chat/**`, `lib/chat/**`). UI owner: design lane (`app/(dash)/ask/**`, `components/Ask*`, `components/Logo.tsx`).
+- Request: JSON `{ "messages": [{ "role": "user" | "assistant", "content": string }, ...] }`. Max 20 messages, 2,000 chars each, first and last must be `user`.
+- Success response: `200`, `Content-Type: application/x-ndjson`; one JSON object per line:
+  - `{"type":"tool","name":"get_overdue_invoices","label":"Overdue invoices"}`: the assistant looked at a dataset (show as a small "Looked at: Overdue invoices" chip)
+  - `{"type":"text","text":"..."}`: answer text delta (append, in order)
+  - `{"type":"error","message":"..."}`: show the message, stop
+  - `{"type":"done"}`: finished
+- Failure before streaming: non-200 JSON `{ "error": string }` (401 signed out, 400 bad input, 429 too many requests, 503 not configured).
+- The model only ever receives data the caller's role may read. Tools are filtered by `canAccess` on the server; the role comes from the profiles row, never the request. Answers are text with light markdown (bold, lists, simple tables).
+- Env: `ANTHROPIC_API_KEY` (server only). Model `claude-opus-5-5`.

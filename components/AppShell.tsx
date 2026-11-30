@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { pagesFor, type Page, type Profile } from "@/lib/permissions";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 const ROLE_LABEL: Record<Profile["role"], string> = {
@@ -48,9 +49,8 @@ function isActive(pathname: string, href: string) {
 
 function Wordmark({ compact }: { compact?: boolean }) {
   return (
-    <Link href="/" className="block rounded-[6px]" aria-label="Tamra briefing, home">
-      <span className="block font-serif text-[24px] font-semibold leading-none tracking-[-0.01em] text-ink">Tamra</span>
-      {!compact && <span className="mt-1.5 block text-meta text-muted">Executive briefing</span>}
+    <Link href="/" className="inline-block rounded-[6px]" aria-label="Tamra briefing, home">
+      <Logo size={compact ? "sm" : "md"} subtitle={compact ? undefined : "Executive briefing"} />
     </Link>
   );
 }

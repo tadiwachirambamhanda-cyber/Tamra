@@ -52,6 +52,8 @@ export const PAGES: readonly Page[] = [
   { href: "/finance", label: "Finance", needs: ["finance"] },
   { href: "/marketing", label: "Marketing", needs: ["marketing"] },
   { href: "/operations", label: "Operations", needs: ["erp"] },
+  // The chat is open to every signed-in role; what it can answer is limited by the role (see lib/chat/tools.ts).
+  { href: "/ask", label: "Ask", needs: [] },
 ];
 
 export function pagesFor(profile: Profile): Page[] {
